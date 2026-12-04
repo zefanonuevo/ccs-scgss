@@ -28,7 +28,7 @@ Your role decides what you see. If you get "Your account is not set up", ask the
 1. **Expenses to be reimbursed.** One line per expense (Add an expense): type, OR or invoice number, merchant and amount. The total cannot be more than your approved grant. Per diem is not reimbursed.
 2. **One consolidated PDF**, in this order: proof of acceptance or invitation, official receipts or invoices, billing statements, itinerary receipts, peso conversion rate, Student ID. Tick each one you included. If one is missing, you can still submit: explain why in the box.
 3. **Your Post-Conference Report** as a PDF.
-4. **The article write-up:** the conference title and date (filled in for you, change them if needed), the location (taken from your application), and a summary of your work and key learnings of 300 to 500 words, with an acknowledgment. Add a high-resolution poster or social media graphic (PNG, JPG or PDF, up to 20 MB) following the CCS brand guidelines. The College may use the article for CCS News and Events.
+4. **The article write-up:** the conference title and date (filled in for you, change them if needed), the location (taken from your application), and a summary of your work and key learnings, with an acknowledgment. 300 to 500 words is recommended; a shorter summary is accepted, more than 500 words is not. Add a high-resolution poster or social media graphic (PNG, JPG or PDF, up to 20 MB) following the CCS brand guidelines. The College may use the article for CCS News and Events.
 
 You get reminders by email and in the app. The Administrative Assistant may return it with questions: upload only what needs correcting. A new upload is saved as a new version; an upload you leave empty keeps the earlier one.
 

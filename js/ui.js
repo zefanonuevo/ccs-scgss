@@ -32,6 +32,8 @@ tabsEl.addEventListener('scroll',tabFade,{passive:true});
 tabsEl.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowRight'&&k!=='ArrowLeft'&&k!=='Home'&&k!=='End')return;const bs=Array.from(tabsEl.querySelectorAll('button'));const i=bs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=k==='Home'?0:k==='End'?bs.length-1:(i+(k==='ArrowRight'?1:-1)+bs.length)%bs.length;bs[n].focus();bs[n].click()});window.addEventListener('resize',tabFade);
 function show(id,push,appId){
   if(!u())return;
+  /* leaving a screen closes any full-page view */
+  document.querySelectorAll('.is-full').forEach(e=>e.classList.remove('is-full'));if(typeof closeFull==='function')closeFull();document.body.classList.remove('fv-open');
   if(id==='app'){if(D().apps.some(a=>a.id===appId))state.curApp=appId;else id='dash'}
   else if(!allowed(id)){if(push)toast('That page is not part of your role. ');id='dash'}
   if(id==='app'&&state.cur!=='app')state.back=state.cur;
@@ -73,7 +75,7 @@ function buildGate(kind,r){
   const box=$('#login');box.hidden=false;
   const m={
    loading:['Opening the Grant Support System…','',''],
-   signin:['Sign in to the CCS portal first','This system uses the same Google sign-in as the CCS portal. Sign in there with your DLSU Google account, then come back to this page.','<a class="btn" href="/">Go to the CCS portal</a>'],
+   signin:['Sign in to the CCS portal first','Site features and pages are enabled based on your user access permissions. Please sign in using your DLSU Google account.','<a class="btn" href="/">Go to the CCS portal</a>'],
    noaccess:['Your account is not set up yet','You are signed in'+(r&&r.email?' as <b>'+esc(r.email)+'</b>':'')+', but this account has no role in the Grant Support System. Ask the College System Administrator to add you.','<a class="btn sec" href="/">Back to the CCS portal</a>'],
    error:['The system is not reachable',esc((r&&r.error)||'Something went wrong while opening the system.')+' Try again in a moment.','<button class="btn" type="button" data-act="retry">Try again</button>']
   }[kind];
@@ -86,8 +88,12 @@ function doLogin(acc,hash){
   state.user=acc;
   buildTabs();$('#tabbar').hidden=false;$('#me').hidden=false;
   $('#me').innerHTML='<span class="av">'+ini(acc.name)+'</span><span><b>'+esc(acc.name)+'</b><small>'+esc(acc.label)+'</small></span><a class="btn sm ghost" href="/" title="Back to the CCS portal">Home</a><button type="button" class="btn sm ghost" data-logout>Sign out</button>';
-  show(hash&&allowed(hash)?hash:'dash',true);
+  /* a link from an email: #app-<id> opens that application if this person may see it */
+  const m=/^app-([A-Za-z0-9_-]+)$/.exec(hash||'');
+  if(m)show('app',true,m[1]);else show(hash&&allowed(hash)?hash:'dash',true);
 }
+/* an email link opened in a tab that already has SCGSS open */
+window.addEventListener('hashchange',()=>{if(!state.user)return;const m=/^#app-([A-Za-z0-9_-]+)$/.exec(location.hash);if(m)show('app',true,m[1])});
 /* signing out happens on the CCS portal, which owns the session */
 function logout(){fetch('/auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{}).then(()=>{location.href='/'})}
 
@@ -113,7 +119,7 @@ function matches(a,q){return !q||[a.ref,a.studentName,a.conf.title,a.program,a.c
 C.listTable=listTable;C.pill=pill;C.stepsHTML=stepsHTML;C.matches=matches;
 
 /* ---------- dashboards ---------- */
-let dashF='pending',dashQ='',dashPicked=false;
+let dashF='pending',dashQ='',dashPicked=false,dashStage=null;
 const dashP={ay:'',term:''}; /* period filter for the approver and staff dashboards */
 const periodApps=()=>D().apps.filter(a=>(!dashP.ay||a.ay===dashP.ay)&&(!dashP.term||a.term===dashP.term));
 const periodLabel=()=>(dashP.ay?ayLabel(dashP.ay):'All academic years')+' · '+(dashP.term?dashP.term.replace('Term','Term '):'All terms');
@@ -138,11 +144,13 @@ const CHIP_HELP={
   staff:{assigned:'All applications',pending:'Reports waiting for verification',approved:'Verified or filed at the FAO',returned:'Returned to students',rejected:'Rejected'}};
 function chipsHTML(b){return '<div class="stabs" role="group" aria-label="Show applications by status">'+CHIPS.map(c=>'<button type="button" data-act="dfilter" data-f="'+c[0]+'" aria-pressed="'+(dashF===c[0])+'">'+c[1]+'<span class="cnt">'+b[c[0]].length+'</span></button>').join('')+'</div>'}
 function dashList(b,o){
-  const list=b[dashF].filter(a=>matches(a,dashQ));
+  const st=dashStage&&STAGES.find(x=>x[0]===dashStage);
+  const list=(st?b.assigned.filter(st[1]):b[dashF]).filter(a=>matches(a,dashQ));
+  if(st)return '<div class="callout" style="margin-bottom:8px">Showing <b>'+esc(st[0])+'</b> ('+list.length+'). <button type="button" class="lnk" data-act="dstage" data-s="">Show all statuses</button></div>'+listTable(list,o);
   return '<div class="field"><label for="dsearch">Search these applications</label><input id="dsearch" type="search" value="'+esc(dashQ)+'" placeholder="Reference, student, conference, program"></div>'+
    '<p class="muted">'+list.length+' '+CHIPS.filter(c=>c[0]===dashF)[0][1].toLowerCase()+' application'+(list.length===1?'':'s')+(o.help?' · '+o.help[dashF]:'')+'</p>'+listTable(list,o);
 }
-ACT.dfilter=t=>{dashF=t.dataset.f;dashPicked=true;R.dash()};
+ACT.dfilter=t=>{dashF=t.dataset.f;dashPicked=true;dashStage=null;R.dash()};
 document.addEventListener('input',e=>{if(e.target.id==='dsearch'){dashQ=e.target.value;const p=e.target.selectionStart;R.dash();const el=$('#dsearch');if(el){el.focus();el.setSelectionRange(p,p)}}});
 document.addEventListener('change',e=>{if(e.target.id==='dp_ay'||e.target.id==='dp_term'){dashP[e.target.id==='dp_ay'?'ay':'term']=e.target.value;R.dash()}});
 /* ---------- dashboard analytics: stat cards, pipeline, funding, attention ---------- */
@@ -150,22 +158,35 @@ const DAY=864e5;
 const stat=(label,value,sub,tone)=>'<div class="stat'+(tone?' '+tone:'')+'"><span class="stat-l">'+label+'</span><b>'+value+'</b><span class="stat-s">'+sub+'</span></div>';
 const pct=(n,d)=>d?Math.round(n/d*100)+'%':'–';
 const peso=n=>'₱'+money(n);
-const reimbOf=a=>a.post&&a.post.verify&&!a.post.verify.draft&&a.post.verify.total!=null?a.post.verify.total:0;
+/* reimbursed = amounts on a Summary of Expenses the Dean approved (or filed before that step existed) */
+const reimbOf=a=>a.post&&a.post.verify&&!a.post.verify.draft&&a.post.verify.total!=null&&(a.post.summary||a.status==='completed')?a.post.verify.total:0;
+/* stages in the order an application moves; the third value marks returned (warn), done or bad */
 const STAGES=[
   ['Thesis Adviser',a=>a.status==='pending'&&a.stage===0],['Department Chair',a=>a.status==='pending'&&a.stage===1],['Associate Dean',a=>a.status==='pending'&&a.stage===2],['Dean',a=>a.status==='pending'&&a.stage===3],
-  ['Returned to the student',a=>a.status==='returned','warn'],['Approved, report due',a=>a.status==='approved'&&a.post.status==='none'],['Report returned',a=>a.status==='approved'&&a.post.status==='returned','warn'],
-  ['Report to verify',a=>a.status==='approved'&&a.post.status==='submitted'],['Summary with the Dean',a=>a.status==='approved'&&a.post.status==='dean'],['Dean approved, RFP to record',a=>a.status==='verified'],['Filed at the FAO',a=>a.status==='completed','done'],['Rejected',a=>a.status==='rejected','bad']];
+  ['Returned to the student',a=>a.status==='returned','warn'],
+  ['Report due',a=>a.status==='approved'&&a.post.status==='none'],['Report returned',a=>a.status==='approved'&&a.post.status==='returned','warn'],
+  ['Report to verify',a=>a.status==='approved'&&a.post.status==='submitted'],['Summary with the Dean',a=>a.status==='approved'&&a.post.status==='dean'],['RFP to record',a=>a.status==='verified'],
+  ['Filed at the FAO',a=>a.status==='completed','done'],['Rejected',a=>a.status==='rejected','bad']];
+const PHASES=[['Endorsement and grant approval',0,5],['After the grant: report and reimbursement',5,10],['Closed',10,12]];
+/* Where applications are (rc.7): one tile per stage, grouped by phase, in the order an application moves. Pick a tile to list those applications. */
 function pipelineHTML(apps){
-  const total=apps.length;
-  return '<div class="panel"><h3>Where applications are</h3><p class="muted">Every application in this view, by stage. Bars are shares of '+total+'.</p><div class="hbars">'+
-    STAGES.map(st=>{const n=apps.filter(st[1]).length;return '<div class="hb'+(n?'':' zero')+(st[2]?' '+st[2]:'')+'"><span class="hb-l">'+st[0]+'</span><span class="hb-t" aria-hidden="true"><i style="width:'+(total?n/total*100:0)+'%"></i></span><span class="hb-n"><b>'+n+'</b><small>'+pct(n,total)+'</small></span></div>'}).join('')+'</div></div>';
+  const total=apps.length,cnt=st=>apps.filter(st[1]).length;
+  return '<div class="panel"><h3>Where applications are</h3><p class="muted">'+total+' application'+(total===1?'':'s')+' in this view, by where each one is now. Pick a stage to list them.</p><div class="pipe">'+
+    PHASES.map(ph=>{const sts=STAGES.slice(ph[1],ph[2]),n=sts.reduce((x,st)=>x+cnt(st),0);
+      return '<section class="phase"><h4>'+ph[0]+' <small>'+n+'</small></h4><div class="tiles">'+sts.map(st=>{const c=cnt(st);
+        return '<button type="button" class="tile'+(c?'':' zero')+(st[2]?' '+st[2]:'')+'" data-act="dstage" data-s="'+esc(st[0])+'" aria-pressed="'+(dashStage===st[0])+'"'+(c?'':' disabled')+'><b>'+c+'</b><span>'+st[0]+'</span></button>'}).join('')+'</div></section>'}).join('')+'</div></div>';
 }
+ACT.dstage=t=>{dashStage=t.dataset.s||null;if(dashStage)dashPicked=true;R.dash();const el=$('#dashBody .card:last-child');if(el&&dashStage)el.scrollIntoView({block:'start',behavior:'smooth'})};
+/* Grants and reimbursement by degree (rc.7): a plain table with totals */
 function fundingHTML(apps){
   const by={};
-  apps.filter(a=>a.grant).forEach(a=>{const g=by[a.program]=by[a.program]||{n:0,grant:0,reimb:0};g.n++;g.grant+=a.grant.total;g.reimb+=reimbOf(a)});
-  const keys=Object.keys(by).sort((x,y)=>by[y].grant-by[x].grant),max=Math.max.apply(null,keys.map(k=>by[k].grant).concat([1]));
-  return '<div class="panel"><h3>Grants and reimbursement by degree</h3><p class="muted">Light bar: granted by the Dean. Dark part: approved for reimbursement.</p>'+
-    (keys.length?'<div class="hbars">'+keys.map(k=>{const g=by[k];return '<div class="hb fund"><span class="hb-l">'+esc(k)+'<small>'+g.n+' grant'+(g.n===1?'':'s')+'</small></span><span class="hb-t" aria-hidden="true"><i class="g" style="width:'+g.grant/max*100+'%"><i style="width:'+(g.grant?g.reimb/g.grant*100:0)+'%"></i></i></span><span class="hb-n"><b>'+peso(g.reimb)+'</b><small>of '+peso(g.grant)+'</small></span></div>'}).join('')+'</div>':'<p class="empty-note">No grants approved in this period.</p>')+'</div>';
+  apps.filter(a=>a.grant).forEach(a=>{const g=by[a.program]=by[a.program]||{n:0,grant:0,reimb:0,done:0};g.n++;g.grant+=a.grant.total;g.reimb+=reimbOf(a);if(reimbOf(a))g.done++});
+  const keys=Object.keys(by).sort((x,y)=>by[y].grant-by[x].grant),T=keys.reduce((t,k)=>({n:t.n+by[k].n,grant:t.grant+by[k].grant,reimb:t.reimb+by[k].reimb,done:t.done+by[k].done}),{n:0,grant:0,reimb:0,done:0});
+  const share=(r,g)=>(g?Math.round(r/g*100):0)+'%';
+  return '<div class="panel"><h3>Grants and reimbursement by degree</h3><p class="muted"><b>Granted</b>: total the Dean approved. <b>Reimbursed</b>: amounts on Summaries of Expenses the Dean has approved so far.</p>'+
+    (keys.length?'<div class="tbl"><table class="fundtbl"><thead><tr><th>Degree</th><th class="r">Granted ₱</th><th class="r">Reimbursed ₱</th><th class="r">Share</th></tr></thead><tbody>'+
+      keys.map(k=>{const g=by[k];return '<tr><td><b>'+esc(k)+'</b><small class="muted"> · '+g.n+' grant'+(g.n===1?'':'s')+'</small></td><td class="r num">'+money(g.grant)+'</td><td class="r num">'+money(g.reimb)+'</td><td class="r num">'+share(g.reimb,g.grant)+'</td></tr>'}).join('')+
+      '</tbody><tfoot><tr><th>All degrees · '+T.n+'</th><th class="r num">'+money(T.grant)+'</th><th class="r num">'+money(T.reimb)+'</th><th class="r num">'+share(T.reimb,T.grant)+'</th></tr></tfoot></table></div>':'<p class="empty-note">No grants approved in this period yet.</p>')+'</div>';
 }
 function attentionHTML(apps,remind){
   const now=Date.now(),open=a=>['completed','rejected'].indexOf(a.status)<0;
@@ -233,19 +254,34 @@ R.dash=function(){
 
 /* ---------- viewer, downloads, signature pad ---------- */
 let viewUrl=null;
-function viewerHTML(){return '<div class="viewer" data-viewer><div class="empty">Choose <b>Preview</b> beside a document to read it here, before you decide.</div></div>'}
+/* Documents open full page (rc.7): on Windows the browser's PDF viewer showed a page sidebar and the document at half width inside the old box. */
+const m2=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function viewerHTML(){return ''}
+let fvLast=null;
+function fullView(o){
+  let el=$('#fullview');
+  if(!el){el=document.createElement('div');el.id='fullview';el.className='fullview';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el)}
+  fvLast=document.activeElement;
+  el.innerHTML='<div class="fvbar"><div class="fvt"><b>'+esc(o.title)+'</b>'+(o.sub?'<span>'+esc(o.sub)+'</span>':'')+'</div><div class="fvbtns">'+(o.buttons||'')+'<button type="button" class="btn sm" data-act="fvclose">Close</button></div></div><div class="fvbody">'+(o.html!=null?'<div class="fvpage">'+o.html+'</div>':'<div class="empty" style="padding:28px">Opening…</div>')+'</div>';
+  el.setAttribute('aria-label',o.title);el.hidden=false;document.body.classList.add('fv-open');
+  el.querySelector('[data-act=fvclose]').focus();
+  return el.querySelector('.fvbody');
+}
+function closeFull(){const el=$('#fullview');if(!el||el.hidden)return;el.hidden=true;el.innerHTML='';document.body.classList.remove('fv-open');if(viewUrl){URL.revokeObjectURL(viewUrl);viewUrl=null}if(fvLast&&fvLast.focus)fvLast.focus()}
+ACT.fvclose=closeFull;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const el=$('#fullview');if(el&&!el.hidden){closeFull();return}const f=document.querySelector('.is-full');if(f){f.classList.remove('is-full');document.body.classList.remove('fv-open')}}});
+C.fullView=fullView;C.closeFull=closeFull;
 ACT.preview=function(t){
-  const id=t.dataset.id,m=D().files[id],box=$('#v-'+state.cur+' [data-viewer]');if(!m||!box)return;
-  box.innerHTML='<div class="empty">Opening…</div>';
+  const id=t.dataset.id,m=D().files[id];if(!m)return;
+  const body=fullView({title:m.name||m.orig,sub:(m.kind||'')+' · '+fmtSize(m.size),buttons:'<button type="button" class="btn sm sec" data-act="download" data-id="'+id+'">Download</button>'});
   C.getBlob(id).then(b=>{
     if(viewUrl)URL.revokeObjectURL(viewUrl);viewUrl=URL.createObjectURL(b);
     const pdf=(b.type||m.type||'').indexOf('pdf')>-1,img=(b.type||m.type||'').indexOf('image')>-1;
-    box.innerHTML='<div class="vbar"><b>'+esc(m.name||m.orig)+'</b><span class="muted">'+esc(m.kind||'')+' · '+fmtSize(m.size)+'</span><span><a class="btn sm sec" href="'+viewUrl+'" target="_blank" rel="noopener">Open in new tab</a> <button class="btn sm sec" data-act="download" data-id="'+id+'">Download</button></span></div>'+
-      (pdf?'<iframe src="'+viewUrl+'" title="Preview of '+esc(m.name||m.orig)+'"></iframe>':img?'<img src="'+viewUrl+'" alt="'+esc(m.name||m.orig)+'">':'<div class="empty">This file type cannot be previewed here. Use Download.</div>');
+    /* navpanes=0 asks the browser's PDF viewer to hide its page sidebar; FitH fits the page to the width */
+    body.innerHTML=pdf?'<iframe src="'+viewUrl+'#navpanes=0&view=FitH" title="'+esc(m.name||m.orig)+'"></iframe>':img?'<img src="'+viewUrl+'" alt="'+esc(m.name||m.orig)+'">':'<div class="empty" style="padding:28px">This file type cannot be previewed here. Use Download.</div>';
     const a=m.appId&&D().apps.find(x=>x.id===m.appId);
-    if(a&&u().role!=='student'){E.markViewed(u(),a,id).then(()=>{const a2=D().apps.find(x=>x.id===a.id),c=$('#viewcount');if(a2&&c)c.textContent=viewedCount(a2)})}
-    box.scrollIntoView({behavior:'smooth',block:'nearest'});
-  });
+    if(a&&u().role!=='student')E.markViewed(u(),a,id); /* goes to the access log only, not the Approval History */
+  }).catch(()=>{body.innerHTML='<div class="empty" style="padding:28px">The document could not be opened. Use Download.</div>'});
 };
 ACT.download=function(t){const m=D().files[t.dataset.id];C.getBlob(t.dataset.id).then(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=m.name||m.orig;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)})};
 C.viewerHTML=viewerHTML;
@@ -286,12 +322,12 @@ function factsHTML(a){
   return '<dl class="who">'+p('Student',a.studentName+' · ID '+a.sid+' · '+a.program+' · year '+a.year)+p('Thesis Adviser',C.nameOf(a.route.adviser))+p('Department Chair',C.nameOf(a.route.chair)+' ('+a.program+')')+p('Associate Dean',C.nameOf(a.route.assoc))+p(a.route.dean!==D().settings.dean?'Approver (for the Dean)':'Dean',C.nameOf(a.route.dean))+
    p('Conference',a.conf.title)+p('Dates · venue',fmtD(a.conf.start)+' to '+fmtD(a.conf.end)+' · '+a.conf.venue)+p('Organizer · type',a.conf.org+' · '+a.conf.etype)+p('Event location',C.regionLabel(a.conf.scope)+' (grant limit ₱'+money(C.CAP[a.conf.scope])+')')+
    p('Paper',a.paper.title+' · '+a.paper.ptype+' · '+a.paper.cls)+p('Indexed in',a.paper.index)+p('Co-authors',[a.paper.coF&&'Faculty: '+a.paper.coF,a.paper.coS&&'Student: '+a.paper.coS].filter(Boolean).join(' · '))+
-   p('Privacy consent',a.privacy?'Accepted '+fmtT(a.privacy.at):'')+p('Grant',a.grant?'₱'+money(a.grant.total)+' · funding source: '+a.grant.fund+' · approved by '+a.grant.by:'Not yet approved')+'</dl>';
+   p('Privacy consent',a.privacy?'Accepted '+fmtT(a.privacy.at):'')+p('Grant',a.grant?'₱'+m2(a.grant.total)+' • Funding Source: '+a.grant.fund+' • Approved by '+a.grant.by:'Not yet approved')+'</dl>';
 }
 function expensesHTML(a){
   const rows=a.expenses.map(x=>'<tr><td>'+esc(x.type)+'</td><td class="r num" data-label="Projected (₱)">'+money(x.amount)+'</td><td class="muted" data-label="Remarks">'+esc(x.remarks)+'</td></tr>').join('');
   return '<div class="tbl"><table class="stk"><thead><tr><th>Expense</th><th class="r">Projected (₱)</th><th>Remarks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="r num" data-label="Projected (₱)">'+money(C.projected(a))+'</th><th></th></tr></tfoot></table></div>'+
-   (a.grant?'<div class="callout ok" style="margin-top:10px"><b>Grant approved: ₱'+money(a.grant.total)+'</b> · funding source: '+esc(a.grant.fund)+'. The Administrative Assistant breaks it down by receipt at reimbursement.</div>':'');
+   (a.grant?'<div class="callout ok" style="margin-top:10px"><b>Grant approved: ₱'+m2(a.grant.total)+'</b> • Funding Source: '+esc(a.grant.fund)+' • The Administrative Assistant confirms actual expenses upon submission of receipts for reimbursement.</div>':'');
 }
 function grantFields(a){
   const cap=C.CAP[a.conf.scope],def=Math.min(cap,C.projected(a));
@@ -299,7 +335,7 @@ function grantFields(a){
    '<div class="field"><label for="d_fund">Funding source</label><input id="d_fund" type="text" maxlength="80" placeholder="e.g. Dean\'s Office fund"><small>One amount and one funding source for the whole grant. The Administrative Assistant breaks it down by receipt at reimbursement.</small></div></div>';
 }
 function historyHTML(a){
-  return '<div class="tbl"><table><thead><tr><th>When</th><th>By</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.history.slice().reverse().map(h=>'<tr'+(h.cls?' class="denied"':'')+'><td class="mono muted">'+fmtT(h.at)+'</td><td>'+esc(h.by)+(h.role!=='system'?'<div class="muted">'+esc(ROLE_NAME[h.role]||h.role)+'</div>':'')+'</td><td><b>'+esc(h.action)+'</b></td><td>'+esc(h.note)+'</td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="tbl"><table><thead><tr><th>When</th><th>By</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.history.filter(h=>h.action!=='Viewed document').reverse().map(h=>'<tr'+(h.cls?' class="denied"':'')+'><td class="mono muted">'+fmtT(h.at)+'</td><td>'+esc(h.by)+(h.role!=='system'?'<div class="muted">'+esc(ROLE_NAME[h.role]||h.role)+'</div>':'')+'</td><td><b>'+esc(h.action)+'</b></td><td>'+esc(h.note)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 C.historyHTML=historyHTML;
 function whoLabel(a,e){return e===a.studentEmail?a.studentName+' (Student)':C.acct(e)?C.acct(e).name+' ('+C.acct(e).label+')':e}
@@ -331,7 +367,7 @@ function actionHTML(a){
        (dean?grantFields(a)+'<p class="muted" style="margin-top:8px">No signature is needed here. You sign the Summary of Expenses after the event, when the Administrative Assistant sends it to you.</p>':'')+
        '<div class="field" style="margin-top:10px"><label for="d_note">Remarks <span class="muted">(required to Return or Reject)</span></label><textarea id="d_note" rows="3"></textarea></div><div class="msg" id="d_msg" style="color:var(--bad);font-size:12px"></div><div id="d_confirm"></div>'+
        '<div id="d_btns" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" data-act="decide" data-k="'+(dean?'approve':'endorse')+'">'+(dean?'Review and approve':'Endorse')+'</button><button class="btn warn" data-act="decide" data-k="return">Return with remarks</button><button class="btn bad" data-act="decide" data-k="reject">Reject…</button></div></div>';
-    }else h+='<div class="card"><h3>Your part</h3><p>'+(done?esc(done)+'.':a.status==='pending'?'It is not your turn yet. It is with the '+i.by+'.':esc(i.label)+'.')+'</p></div>';
+    }else h+=yourPartHTML(a,me,i);
   }
   else if(r==='admin'){
     h+='<div class="card"><h3>Administrative Assistant</h3>'+(a.status==='approved'&&a.post.status==='submitted'?'<button class="btn" data-act="verifyopen" data-id="'+a.id+'">Verify post-activity documents</button>':a.status==='approved'&&a.post.status==='dean'?'<p>The Summary of Expenses is with <b>'+esc(C.nameOf(a.route.dean))+'</b> for approval. You can download it once it is approved.</p>':(a.status==='verified'&&a.post.summary)||a.status==='completed'?'<button class="btn" data-act="rptopen" data-id="'+a.id+'">Open the Summary of Expenses</button>':a.status==='verified'?'<button class="btn" data-act="verifyopen" data-id="'+a.id+'">Send the Summary of Expenses to the Dean</button>':'<p class="muted">'+esc(i.label)+'. Nothing to verify yet.</p>')+'<p class="muted" style="margin-top:8px">To clarify something with the student, a signatory or the Dean, use <b>Messages and clarifications</b> below.</p></div>';
@@ -339,11 +375,11 @@ function actionHTML(a){
   if(['admin','sysadmin'].indexOf(r)>-1&&['completed','rejected'].indexOf(a.status)<0)h+='<div class="card"><h4>Reminder</h4><p class="muted">Send an email and in-app reminder to whoever is holding this application.</p><button class="btn sec sm" style="margin-top:6px" data-act="remind" data-id="'+a.id+'">Send reminder</button></div>';
   return h;
 }
-function postHTML(a){
+function postHTML(a,full){
   if(a.post.status==='none')return '';
   const p=a.post,v=p.verify,ok=v&&!v.draft;
   const flagged=v&&v.returns?C.REQ_CHECK.filter(r=>v.returns[r[0]]):[];
-  return '<div class="card"><h3>Post-activity report <span class="pill '+(p.status==='verified'?'p-ok':p.status==='returned'?'p-warn':'p-wait')+'">'+({submitted:'for verification',returned:'returned',dean:'with the Dean',verified:p.summary?'approved by the Dean':'verified'}[p.status]||p.status)+'</span></h3>'+
+  return '<div class="card">'+(full?'':'<button type="button" class="btn sm sec" style="float:right" data-act="postfull" data-id="'+a.id+'">View full page</button>')+'<h3>Post-activity report <span class="pill '+(p.status==='verified'?'p-ok':p.status==='returned'?'p-warn':'p-wait')+'">'+({submitted:'for verification',returned:'returned',dean:'with the Dean',verified:p.summary?'approved by the Dean':'verified'}[p.status]||p.status)+'</span></h3>'+
    '<p class="muted">Submitted '+fmtT(p.submittedAt)+(p.cycle>1?' (version '+p.cycle+'; earlier versions stay on record)':'')+'</p>'+
    (p.status==='returned'&&flagged.length?'<div class="callout" style="margin-top:8px"><b>Requirements returned:</b> '+flagged.map(r=>esc(r[1])+(v.remarks[r[0]]?' ('+esc(v.remarks[r[0]])+')':'')).join('; ')+'</div>':'')+
    '<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant</th><th class="r">For reimbursement (₱)</th>'+(ok?'<th class="r">Approved (₱)</th><th>Funding source</th><th>Remarks</th>':'')+'</tr></thead><tbody>'+
@@ -369,9 +405,9 @@ R.app=function(){
    (a.status==='rejected'?'<div class="callout bad">Rejected by '+esc(a.rejected.by)+' ('+CH[a.rejected.role].label+'): '+esc(a.rejected.why)+'</div>':'')+'</div>'+
    '<div class="grid g2" style="margin-top:14px;align-items:start"><div style="display:grid;gap:14px;min-width:0">'+
     '<div class="card"><h3>Application</h3>'+factsHTML(a)+'</div>'+
-    '<div class="card"><h3>Breakdown of projected expenses</h3>'+expensesHTML(a,canDean)+'</div>'+
+    '<div class="card"><h3>Breakdown of Projected Expenses</h3>'+expensesHTML(a,canDean)+'</div>'+
     '<div class="card"><h3>Documents</h3>'+docsHTML(a,true)+'</div>'+postHTML(a)+'</div>'+
-   '<div style="display:grid;gap:14px;min-width:0">'+actionHTML(a)+'<div class="card"><h3>Messages and clarifications</h3>'+commentsHTML(a)+'</div></div></div>'+
+   '<div style="display:grid;gap:14px;min-width:0">'+actionHTML(a)+'<div class="card"><h3>Messages and Clarifications</h3>'+commentsHTML(a)+'</div></div></div>'+
    '<div class="card" style="margin-top:14px"><h3>Approval history</h3><p class="muted">Every update is recorded: submissions, decisions, messages, uploads, document views and denied attempts.</p>'+historyHTML(a)+'</div>';
   const cv=$('#sigpad');if(cv)initSig(cv);
   if(canDean)amtNote();
@@ -394,6 +430,20 @@ document.addEventListener('change',e=>{
   }
 });
 ACT.sigupload=()=>{const el=$('#sigfile');if(el)el.click()};
+/* Your part (rc.7): what this person decided and when, including the Dean's approval of the Summary of Expenses, and what happens next */
+function yourPartHTML(a,me,i){
+  const rows=[];
+  CHAIN.forEach(k=>{const d=a.decisions[k];if(d&&d.email===me)rows.push([d.d==='approved'?'Grant approved':d.d==='endorsed'?'Endorsed as '+CH[k].label:d.d==='returned'?'Returned to the student':d.d==='rejected'?'Rejected':d.d,fmtT(d.at)+(d.d==='approved'&&a.grant?' · ₱'+m2(a.grant.total)+' • '+esc(a.grant.fund):'')])});
+  const isDean=a.route.dean===me;
+  if(isDean&&a.grant){
+    const p=a.post;
+    rows.push(['Summary of Expenses',p.summary?'Approved and signed '+fmtT(p.summary.at)+' · ₱'+m2(p.verify.total):p.status==='dean'?'Waiting for your approval':a.status==='completed'?'Filed at the FAO':p.status==='none'?'Post-activity report not yet submitted':'With the Administrative Assistant']);
+  }
+  const ready=isDean&&C.soeReady&&C.soeReady(a);
+  return '<div class="card"><h3>Your part</h3>'+(rows.length?'<dl class="who">'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>':'<p>'+(a.status==='pending'?'It is not your turn yet. It is with the '+esc(i.by)+'.':'You have not acted on this application.')+'</p>')+
+    '<p class="muted" style="margin-top:8px">Now: '+esc(i.label)+'.</p>'+
+    (ready?'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" data-act="soeview" data-id="'+a.id+'">View the Summary of Expenses</button><button class="btn sec" data-act="rdl" data-id="'+a.id+'">Download PDF</button></div>':'')+'</div>';
+}
 /* The Dean reviews the validated Summary of Expenses, signs it and approves it, or returns it to the Administrative Assistant. */
 function summaryCard(a){
   const v=a.post.verify;
@@ -405,7 +455,9 @@ function summaryCard(a){
    '<div id="d_btns" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn" data-act="soeapprove">Review and approve</button><button class="btn warn" data-act="soereturn">Return to the Administrative Assistant</button></div></div>';
 }
 let pendingSummary=null;
-ACT.soeview=()=>{const a=D().apps.find(x=>x.id===state.curApp),el=$('#soePreview');if(el){el.remove();return}$('#d_btns').insertAdjacentHTML('afterend','<div id="soePreview" style="margin-top:12px;overflow-x:auto">'+C.reportHTML(a)+'</div>')};
+ACT.soeview=t=>{const a=D().apps.find(x=>x.id===(t&&t.dataset.id||state.curApp));if(!a)return;fullView({title:'Student Conference Grant Summary of Expenses',sub:a.ref+' · '+a.studentName,html:'<div style="overflow-x:auto">'+C.reportHTML(a)+'</div>',buttons:C.soeReady(a)?'<button type="button" class="btn sm sec" data-act="rdl" data-id="'+a.id+'">Download PDF</button>':''})};
+/* the expense box of a post-activity report, full page (wide table) */
+ACT.postfull=t=>{const a=D().apps.find(x=>x.id===(t.dataset.id||state.curApp));if(!a)return;fullView({title:'Summary of Expenses (post-activity report)',sub:a.ref+' · '+a.studentName,html:postHTML(a,true)})};
 ACT.soeapprove=async function(){
   const a=D().apps.find(x=>x.id===state.curApp),msg=$('#d_msg'),cv=$('#sigpad'),signed=cv&&cv.dataset.signed==='1';msg.textContent='';
   const o={signature:signed?cv.toDataURL('image/png'):'',note:$('#d_note').value.trim()};
@@ -505,7 +557,7 @@ function formHTML(){
    '<div class="field"><label for="f_index">Indexed in</label><select id="f_index"><option value="">Select</option><option>Scopus</option><option>ISI</option><option>ASEAN Citation</option></select><small>Attach proof in step 4.</small><div class="msg"></div></div></div>'+
    '<div class="field" style="margin-top:12px"><label for="f_title">Title of paper</label><input id="f_title"><div class="msg"></div></div>'+
    '<div class="row" style="margin-top:12px"><div class="field"><label for="f_cof">Co-authors (faculty)</label><input id="f_cof"></div><div class="field"><label for="f_cos">Co-authors (student)</label><input id="f_cos"><small>Only one student co-author is funded per paper.</small></div></div></div>'+
-  '<div class="card" data-fs="2" hidden><h3>Breakdown of projected expenses</h3><p class="muted">Include the day before the conference until the day after. The total cannot be more than the University limit for the event location (NCR ₱6,000, Luzon ₱8,000, Ilocos, Cagayan or Bicol ₱10,000, Visayas or Mindanao ₱12,000, international ₱15,000). The Dean approves one grant amount with one funding source; the Administrative Assistant breaks it down by receipt at reimbursement.</p>'+
+  '<div class="card" data-fs="2" hidden><h3>Breakdown of Projected Expenses</h3><p class="muted">Include the day before the conference until the day after. The total cannot be more than the University limit for the event location (NCR ₱6,000, Luzon ₱8,000, Ilocos, Cagayan or Bicol ₱10,000, Visayas or Mindanao ₱12,000, international ₱15,000). The Dean approves one grant amount with one funding source; the Administrative Assistant breaks it down by receipt at reimbursement.</p>'+
    '<div class="tbl" style="margin-top:10px"><table><thead><tr><th>Expense type</th><th class="r">Amount (₱)</th><th>Funding source</th><th>Remarks</th></tr></thead><tbody>'+
    C.EXPENSE_TYPES.map((t,i)=>'<tr><td>'+t+'</td><td><input class="ex" aria-label="'+t+' amount" type="number" min="0" style="width:110px;text-align:right"></td><td class="muted">Assigned by the Dean</td><td><input class="exr" aria-label="'+t+' remarks" style="width:100%"></td></tr>').join('')+
    '</tbody><tfoot><tr><th>Total projected</th><th class="r num" id="exTotal">0</th><th colspan="2" id="exNote" class="muted" style="text-transform:none;letter-spacing:0;font-weight:400"></th></tr></tfoot></table></div><div class="msg" id="m_ex_0" style="color:var(--bad);font-size:12px;margin-top:6px"></div></div>'+
@@ -516,9 +568,9 @@ function formHTML(){
    '<label class="chk" style="margin-top:12px"><input type="checkbox" id="f_attconfirm"><span>I confirm that I attached all required documents listed above, in one PDF file.</span></label><div class="msg" id="m_f_attconfirm" style="color:var(--bad);font-size:12px"></div></div>'+
   '<div class="card" data-fs="4" hidden><h3>Review before submitting</h3><dl class="who" id="review" style="margin-top:8px"></dl><div id="advis"></div>'+
    '<div class="field" id="replyWrap" hidden style="margin-top:10px"><label for="f_reply">Reply to the remarks (optional)</label><textarea id="f_reply" rows="2"></textarea></div>'+
-   '<h4 style="margin-top:14px">Data privacy notice</h4><div class="privacy">'+esc(C.PRIVACY)+'</div>'+
-   '<label class="chk" style="margin-top:8px"><input type="checkbox" id="f_privacy"><span>I have read the data privacy notice and I consent to the processing of my personal information as described.</span></label><div class="msg" id="m_f_privacy" style="color:var(--bad);font-size:12px"></div>'+
-   '<label class="chk" style="margin-top:8px"><input type="checkbox" id="f_brand"><span>I will state De La Salle University, the College of Computer Studies and my degree program on all materials, and show the official DLSU and CCS logos, as the guidelines require.</span></label><div class="msg" id="m_f_brand" style="color:var(--bad);font-size:12px"></div>'+
+   '<h4 style="margin-top:14px">Data Privacy Notice</h4><div class="privacy">'+C.PRIVACY_PARTS.map(p=>'<p>'+(p[0]?'<b>'+esc(p[0])+':</b> ':'')+esc(p[1])+'</p>').join('')+'</div>'+
+   '<label class="chk" style="margin-top:8px"><input type="checkbox" id="f_privacy"><span>'+esc(C.PRIVACY_CONSENT)+'</span></label><div class="msg" id="m_f_privacy" style="color:var(--bad);font-size:12px"></div>'+
+   '<label class="chk" style="margin-top:8px"><input type="checkbox" id="f_brand"><span>'+esc(C.BRAND_AGREEMENT)+'</span></label><div class="msg" id="m_f_brand" style="color:var(--bad);font-size:12px"></div>'+
    '<div class="callout info" style="margin-top:12px">After you submit, routing is automatic: Thesis Adviser, then Department Chair, then Associate Dean, then Dean. You can reply to remarks and upload documents on the application page. Every version stays on record.</div></div>'+
   '<div id="formErr" class="callout bad" hidden style="margin-top:12px"></div>'+
   '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:space-between"><div style="display:flex;gap:8px"><button type="button" class="btn sec" id="fBack">Back</button><button type="button" class="btn sec" id="fDraft" data-act="fdraft">Save draft</button></div>'+
@@ -652,22 +704,26 @@ R.par=function(){
   body.innerHTML='<div class="screen"><div class="screen-bar"><b>Post-activity report</b><span class="mono">'+esc(a.ref)+'</span></div><div class="screen-body">'+
    (open.length>1?'<div class="field"><label for="p_app">Application</label><select id="p_app">'+open.map(x=>opt(x.id,x.ref+' · '+x.conf.title,x.id===a.id)).join('')+'</select></div>':'')+
    '<div class="grid g2"><dl class="who"><dt>Conference</dt><dd>'+esc(a.conf.title)+'</dd><dt>Dates</dt><dd>'+fmtD(a.conf.start)+' to '+fmtD(a.conf.end)+'</dd><dt>Due</dt><dd><b>'+fmtD(C.dueDate(a))+'</b> ('+C.PAR_DAYS+' days after the end date)'+(C.manilaToday()>=a.conf.end?(left<0?' · <b style="color:var(--bad)">overdue by '+(-left)+' day'+(left===-1?'':'s')+'</b>':' · '+left+' day'+(left===1?'':'s')+' left'):'')+'</dd><dt>Approved grant</dt><dd><b>₱'+money(a.grant.total)+'</b></dd></dl>'+
-   '<div class="callout info"><b>Three uploads:</b><ol><li>One consolidated PDF of your documents, in the order listed below.</li><li>Your Post-Conference Report (PDF).</li><li>An article of '+C.ARTICLE_WORDS[0]+' to '+C.ARTICLE_WORDS[1]+' words, typed below, with a high-resolution poster or social media graphic following the CCS brand guidelines.</li></ol></div></div>'+
+   '<div class="callout info"><b>Post-Conference Submission Reminders</b><ul>'+
+    '<li><b>Submit within 15 days:</b> Complete your post-conference requirements within 15 days after the event.</li>'+
+    '<li><b>Prepare your files:</b> Upload (1) one consolidated PDF of your reimbursement documents in exact order (acceptance/invitation, official receipts/invoices, billing statements, itinerary receipts, PHP conversion rate, and Student ID), (2) your Post-Conference Report as a separate PDF, and (3) a 300–500 word article with a high-resolution graphic following CCS brand guidelines. If any reimbursement document or file is missing, explain why in the remarks field.</li>'+
+    '<li><b>Itemize your expenses:</b> List each expense for reimbursement, including the OR/invoice number, merchant, and amount.</li>'+
+    '<li><b>Verification &amp; publication:</b> All submissions are verified by the Administrative Assistant, and your article may be featured on CCS News and Events.</li></ul></div></div>'+
    (a.post.status==='returned'?'<div class="callout"><b>Returned by the Administrative Assistant:</b> '+esc(v&&v.overall||'see the remarks below')+(flagged.length?'<br><b>Requirements to clarify or resubmit:</b>':'')+(v?'<ul>'+flagged.map(r=>'<li>'+r[1]+(v.remarks[r[0]]?': '+esc(v.remarks[r[0]]):'')+'</li>').join('')+C.REQ_CHECK.filter(r=>!v.returns[r[0]]&&v.remarks[r[0]]).map(r=>'<li>'+r[1]+': '+esc(v.remarks[r[0]])+'</li>').join('')+'</ul>':'')+'<span class="muted">Upload only what needs correcting. A new upload is saved as a new version (for example '+esc(a.ref)+'-PAR-v'+(p.cycle+1)+'.pdf); an upload you leave empty keeps the earlier version. Earlier versions stay on record.</span></div>':'')+
-   '<h3>Expenses to be reimbursed</h3><p class="muted">List each expense with its official receipt or invoice. Amounts are in pesos. The total cannot be more than your approved grant of ₱'+money(a.grant.total)+'.</p>'+
+   '<h3>Summary of Expenses</h3><p class="muted">Itemize each expense with its corresponding official receipt or invoice (in PHP). Total expenses cannot exceed your approved grant: ₱'+m2(a.grant.total)+'.</p>'+
    '<div class="tbl"><table><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant name</th><th class="r">Amount (₱)</th><th></th></tr></thead><tbody id="parRows"></tbody><tfoot><tr><th colspan="3">Total to be reimbursed</th><th class="r num" id="pl_total">0</th><th></th></tr></tfoot></table></div>'+
    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn sec sm" data-act="paradd">Add an expense</button><span id="pl_note" class="muted" data-grant="'+a.grant.total+'"></span></div><div class="msg" id="p_msg_lines" style="color:var(--bad);font-size:12px"></div>'+
-   '<h3 style="margin-top:20px">1. Consolidated PDF</h3><p class="muted">Put these documents in ONE PDF, in this order, and tick each one you included. You can submit even if a document is missing: explain why below.</p>'+
+   '<h3 style="margin-top:20px">1. Reimbursement Documents</h3><p class="muted">Combine the required documents into one (1) PDF file in the exact order listed below, and check the corresponding box for each item you include. Applications with missing documents may still be submitted, provided you state the reason in the remarks field below.</p>'+
    '<ol class="chk-list">'+C.REQ_POST.map(r=>'<li><label class="chk"><input type="checkbox" class="pl-doc" data-k="'+r[0]+'"'+((p.docs||{})[r[0]]?' checked':'')+'><span>'+r[1]+'</span></label></li>').join('')+'</ol>'+
-   '<div class="field" style="margin-top:8px"><label for="p_missing">If a document is not included, explain why</label><textarea id="p_missing" rows="2">'+esc(p.missingNote||'')+'</textarea></div>'+
+   '<div class="field" style="margin-top:8px"><label for="p_missing">Remarks: If any document listed above is not included, please explain why.</label><textarea id="p_missing" rows="2">'+esc(p.missingNote||'')+'</textarea></div>'+
    upRow('file','Choose the consolidated PDF','application/pdf,.pdf',p.fileId)+
    '<p class="muted" style="margin-top:6px">Saved as <b class="mono">'+esc(a.ref)+'-PAR'+(p.cycle?'-v'+(p.cycle+1):'')+'.pdf</b> in the designated Google Drive folder.</p>'+
-   '<h3 style="margin-top:20px">2. Post-Conference Report</h3><p class="muted">Your report on the conference, as one PDF.</p>'+
+   '<h3 style="margin-top:20px">2. Post-Conference Report</h3><p class="muted">Upload your complete report as one (1) PDF file.</p>'+
    upRow('report','Choose the Post-Conference Report (PDF)','application/pdf,.pdf',p.reportId)+
-   '<h3 style="margin-top:20px">3. Article write-up</h3><p class="muted">For the CCS website or newsletter, and for CCS News and Events: event details, a summary of your work, key learnings and an acknowledgment.</p>'+
+   '<h3 style="margin-top:20px">3. Article Write-up</h3><p class="muted">Your write-up may be published on the CCS website, newsletter, and CCS News and Events. Share the event details, a brief summary of your presented work, your key learnings, and an acknowledgement.</p>'+
    '<div class="row"><div class="field"><label for="p_atitle">Conference title</label><input id="p_atitle" maxlength="200" value="'+esc(ar.title)+'"></div><div class="field"><label for="p_adate">Conference date</label><input id="p_adate" maxlength="80" value="'+esc(ar.date)+'"></div></div>'+
    '<div class="field"><label for="p_aloc">Conference location</label><input id="p_aloc" value="'+esc(a.conf.venue+(a.conf.scope?' ('+C.regionLabel(a.conf.scope)+')':''))+'" readonly><small>Filled in from your application.</small></div>'+
-   '<div class="field"><label for="p_asum">Summary of the work and key learnings ('+C.ARTICLE_WORDS[0]+' to '+C.ARTICLE_WORDS[1]+' words)</label><textarea id="p_asum" rows="10">'+esc(ar.summary)+'</textarea><small id="p_awords" aria-live="polite"></small></div>'+
+   '<div class="field"><label for="p_asum">Summary of the work and key learnings ('+C.ARTICLE_WORDS[0]+' to '+C.ARTICLE_WORDS[1]+' words recommended; up to '+C.ARTICLE_WORDS[1]+')</label><textarea id="p_asum" rows="10">'+esc(ar.summary)+'</textarea><small id="p_awords" aria-live="polite"></small></div>'+
    '<p class="muted" style="margin-top:8px"><b>Poster or social media graphic:</b> high resolution, following the CCS brand guidelines. PNG, JPG or PDF, up to 20 MB.</p>'+
    upRow('poster','Choose the poster or graphic','image/png,image/jpeg,application/pdf,.png,.jpg,.jpeg,.pdf',p.posterId)+viewerHTML()+
    '<div id="p_err" class="callout bad" hidden style="margin-top:10px"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="parSubmit" data-act="parsubmit">Submit post-activity report</button></div></div></div>';
@@ -695,7 +751,7 @@ function upRow(k,label,accept,prevId){
   return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><input id="p_up_'+k+'" class="p-up" data-k="'+k+'" type="file" accept="'+accept+'" hidden><button type="button" class="btn sec" data-act="parpick" data-k="'+k+'">'+label+'</button><span id="p_name_'+k+'" class="muted">'+(prev?'No new file. Leave empty to keep '+esc(prev.name)+'.':'No file chosen.')+'</span><button type="button" class="btn sm sec" id="p_prev_'+k+'" data-act="preview" data-id="" hidden>Preview</button></div>';
 }
 function parFile(k){const f=PS[k],el=$('#p_name_'+k);if(!el)return;if(f)el.textContent=f.orig+' ('+fmtSize(f.size)+')';$('#p_prev_'+k).hidden=!f;$('#p_prev_'+k).dataset.id=f?f.id:''}
-function words(){const t=$('#p_asum'),o=$('#p_awords');if(!t||!o)return;const n=C.wordCount(t.value),lo=C.ARTICLE_WORDS[0],hi=C.ARTICLE_WORDS[1];o.textContent=n+' words'+(n<lo?' · '+(lo-n)+' more needed':n>hi?' · '+(n-hi)+' over the limit':' · within '+lo+' to '+hi);o.style.color=n<lo||n>hi?'var(--bad)':''}
+function words(){const t=$('#p_asum'),o=$('#p_awords');if(!t||!o)return;const n=C.wordCount(t.value),lo=C.ARTICLE_WORDS[0],hi=C.ARTICLE_WORDS[1];o.textContent=n+' words'+(n>hi?' · '+(n-hi)+' over the limit of '+hi:n<lo?' · '+lo+' to '+hi+' recommended (fewer is accepted)':' · within '+lo+' to '+hi);o.style.color=n>hi?'var(--bad)':''}
 document.addEventListener('input',e=>{if(e.target.id==='p_asum')words()});
 ACT.parpick=t=>$('#p_up_'+t.dataset.k).click();
 ACT.parsubmit=async function(){

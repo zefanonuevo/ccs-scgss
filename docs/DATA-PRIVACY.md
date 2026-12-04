@@ -1,6 +1,6 @@
 # SCGSS Data Privacy Paper
 
-**System:** CCS Student Conference Grant Support System (SCGSS), version 1.0.0-rc.6
+**System:** CCS Student Conference Grant Support System (SCGSS), version 1.0.0-rc.7
 **Controller:** De La Salle University, College of Computer Studies (CCS)
 **Prepared:** 5 November 2026, from a review of the system's code and setup. **Updated:** 18 November 2026 for 1.0.0-rc.4 (file access fix) and 1.0.0-rc.5 (Post-Conference Report and article write-up).
 **Status:** Draft for the University Data Protection Officer (DPO) to review and approve. It is a working assessment, not legal advice. Items marked **[confirm]** are my reading of a rule or a fact about the University that someone with authority must check before go-live.
@@ -18,7 +18,7 @@ This paper does three things for SCGSS: it lists the personal data the system ho
 | Conference, paper and expense details | Applicant | Evaluate and reimburse | `apps`, Google Sheet | Same |
 | Uploaded PDFs, receipts | Applicant | Evidence for approval and reimbursement | Disk `/srv/apps/scgss/data`, copy in Google Drive | Same |
 | Post-Conference Report (PDF) | Applicant | Report on the activity the grant paid for | Disk, copy in Google Drive | Same |
-| Article write-up (conference title, date, location, 300 to 500 word summary) and poster or social media graphic | Applicant | Report on the activity, **and possible publication on the CCS website, newsletter and News and Events** | `apps`, disk, Google Sheet and Drive | Same, then the public if published |
+| Article write-up (conference title, date, location, summary of up to 500 words) and poster or social media graphic | Applicant | Report on the activity, **and possible publication on the CCS website, newsletter and News and Events** | `apps`, disk, Google Sheet and Drive | Same, then the public if published |
 | Digital signature image | The Dean (or the approver in the Dean's place) | Sign the Summary of Expenses (since 1.0.0-rc.6; earlier grants were signed at approval) | `apps` (`post.summary`), PostgreSQL `sigs` if saved, embedded in the downloaded summary | Owner, people who can view the application, FAO |
 | Comments, decisions, history | Everyone involved | Record of who decided what | `apps` | Participants on that application |
 | Access log: email, action, network address | Everyone | Security and accountability | PostgreSQL `audit` | System Administrator |
@@ -73,7 +73,9 @@ Organizational: one System Administrator controls roles; the last administrator 
 
 ### 5a. New in 1.0.0-rc.5: the article may be published **[DPO decision needed]**
 
-The article write-up and graphic are collected so the College can use them for CCS News and Events. Publishing a student's name, photo or work to the public is a different purpose from evaluating and paying a grant, and the current notice (version `2026-11-05`) does not mention it. Before articles are published:
+**Update 4 Dec 2026 (1.0.0-rc.7):** the notice was replaced with the College's wording (version `2026-12-04`), and a second tick box now records the student's agreement to acknowledge DLSU and CCS on presentation materials. The Article Write-up section of the post-activity page now tells students their write-up *may be published on the CCS website, newsletter, and CCS News and Events*. The notice itself still lists only evaluation, endorsement, status updates and audit records as purposes, so the steps below still apply.
+
+The article write-up and graphic are collected so the College can use them for CCS News and Events. Publishing a student's name, photo or work to the public is a different purpose from evaluating and paying a grant, and the notice does not mention it. Before articles are published:
 
 1. Add a sentence to the notice in `shared/rules.js` (`PRIVACY`) and change `PRIVACY_VERSION`. Proposed wording: *"The article write-up and graphic you submit after the event may be edited and published on the College's website, newsletter and social media, with your name, degree program and conference. Tell the College if you do not want them published."*
 2. Decide with the DPO whether that is covered by the grant consent or needs a separate opt-in tick box. A separate box is the safer choice, because publication is not needed to pay the grant.

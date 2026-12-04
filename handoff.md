@@ -1,6 +1,6 @@
 # SCGSS session handoff
 
-**Updated:** 30 Nov 2026 · **Branch:** `main` at `2a362db` · **Version:** 1.0.0-rc.6 plus the review fixes of 24 Nov (not yet numbered)
+**Updated:** 4 Dec 2026 · **Branch:** `rc7` (pull request into `main`) · **Version:** 1.0.0-rc.7
 **Repo:** https://github.com/zefanonuevo/ccs-scgss · **Live:** https://ccs.dlsu.edu.ph/scgss/
 
 Read this first. Section 5 lists what already failed and why: do not repeat those approaches.
@@ -29,17 +29,18 @@ The process it runs:
 
 | Item | State |
 | --- | --- |
-| Default branch | `main` at `2a362db`. `backend` was merged into it on 24 Nov, and `deploy/setup-scgss.sh` now installs `main`. |
+| Default branch | `main` at `2a362db`. `backend` was merged into it on 24 Nov, and `deploy/setup-scgss.sh` now installs `main`. **rc.7 is on branch `rc7`** (includes `docs/handoff`), waiting to be merged into `main`. |
 | `backend` branch | `cd030f3`, one commit behind `main`. Keep it or delete it, but stop deploying from it. |
 | `simulation` branch | `93f4f88`: the old browser-only prototype (3.1.2), kept for reference. |
 | Tags | Only `v1.0.0-rc.1` to `rc.3`. rc.4 to rc.6 are not tagged. |
-| Tests | 23 tests: 22 pass, **1 fails** because of a bug in the test, not the system (section 5, first row). |
+| Tests | 24 tests, all pass on `rc7` (the upload-limit test was fixed). |
 | Live server | Apps VM `ccs-web-scgss`. The app listens on `10.50.0.2:3001` behind Apache at `/scgss/`. Config is in `/etc/apps/scgss.env` and the code in `/srv/apps/scgss/current`. |
 | What is deployed | rc.5 (`058befe`) is confirmed: it was pulled on 18 Nov, as shown in the terminal screenshot. **rc.6 (`b581d3f`) and the 24 Nov fixes are not confirmed.** Check the version in the header and run `sudo git -C /srv/apps/scgss/current log --oneline -1`. |
-| Version label | The header and `CHANGELOG.md` say rc.6. Commits `b784963` (review fixes) and `cd030f3` (backup guide) are not in the changelog or on the Versions tab. |
-| UAT | A Claude Sheets artifact, "SCGSS User Acceptance Test": 48 cases plus a Summary sheet and a Sign-off sheet. Not run yet. |
+| Version label | rc.7 in the header, `package.json`, `CHANGELOG.md` and the Versions tab; the 24 Nov fixes are logged under rc.7. |
+| CCS logo | **Missing.** The Summary of Expenses loads `img/ccs-logo.png`; no official logo file exists in any repo. Add it. |
+| UAT | A Claude Sheets artifact, "SCGSS User Acceptance Test": 48 cases plus a Summary sheet and a Sign-off sheet. Not run yet. Written for rc.6: E6 (word limit) changed in rc.7; the rc.7 checks are G1 to G12 in `QA-TEST-PLAN.md`. |
 | Review | A Claude Doc, "CCS-SCGSS System Review and APMS Comparison" (17 Nov). Findings 1 to 3 and 6 are now fixed. |
-| Privacy | Open decision: articles may only be published on CCS News and Events if the notice says so and the DPO decides on consent. See `docs/DATA-PRIVACY.md` §5a. |
+| Privacy | Notice replaced with the College's wording (version `2026-12-04`). Still open: the notice does not list publishing articles as a purpose, though the Article Write-up section says they may be published. See `docs/DATA-PRIVACY.md` §5a. |
 
 ## 3. Active files
 
@@ -69,6 +70,7 @@ Newest first.
 
 | Commit | Date | Change |
 | --- | --- | --- |
+| `rc7` branch | 4 Dec | **rc.7**, College feedback: sign-in text; the College's Data Privacy Notice and two tick boxes; every email links to the application (`#app-<id>`, `APP_URL`) with the new RA 10173 note; full-page viewer for documents, the Summary of Expenses and the verification screen; wording on the application and post-activity pages; article summary under 300 words accepted; Dean dashboard stage tiles and degree table; Your part with dates and SOE view/download; Safari checkbox fix; SOE logo slot (`img/ccs-logo.png`) and no SOE number; "Viewed document" out of the Approval History; upload-limit test fixed |
 | `2a362db` | 24 Nov | Setup installs `main` by default; `backend` merged |
 | `cd030f3` | 24 Nov | `DEPLOY.md`: step-by-step backup setup (`age`, `rclone`), restore test, nightly timer |
 | `b784963` | 24 Nov | Review fixes: Sheet formula injection neutralised; students no longer receive other people's emails; the Dean's signature is sent only to staff and the signer; a limit of 15 unattached uploads per person, with a purge after 14 days; the engine reloads after a failed action and commits only the touched application; text limits (6000 characters, form fields 200); Google sync timeout of 60 s, and a file is marked pushed only after Google accepts it; theme CSS served locally and the CSP narrowed; `TRUST_PROXY` |
@@ -86,12 +88,19 @@ Decisions already made (do not reopen):
 - When the Dean is the adviser, the Associate Dean approves and signs in the Dean's place.
 - The FAO "Received by" box and per-item remarks are dropped from the form.
 - The privacy footer stays on the FAO email.
+- Only the expense parts are called "Summary of Expenses" on the student side; the page and process stay "Post-activity report" (4 Dec).
+- Article summary: no minimum, up to 500 words, 300 to 500 recommended (4 Dec).
+- Grant limits: International ₱15,000, Metro Manila ₱6,000 (confirmed 4 Dec).
 
 ## 5. What failed and why
 
 | Tried | What happened | Why | Do instead |
 | --- | --- | --- | --- |
-| Test "uploads: a person may hold only 15 unattached files…" | Expected 429, got 400 | The test's 16th upload is a raw `fetch` with no `content-type` header, so `express.raw` leaves the body empty and the server answers "The file is empty" before the quota check. The quota code is fine; the page always sends the header (`js/core.js:89`). | Add `'content-type': 'application/pdf'` to that `fetch` in `server/test/server.test.js` (line 411). Verified: 23 of 23 pass. Not committed yet. |
+| Test "uploads: a person may hold only 15 unattached files…" | Expected 429, got 400 | The test's 16th upload had no `content-type` header, so `express.raw` left the body empty | Fixed in rc.7. Raw `fetch` uploads in tests must send a content type. |
+| Checkbox inside a `.field` on Safari | Label pushed outside its card | `.field input{width:100%}` also hit checkboxes; Chrome ignores it, Safari does not | Fixed in rc.7 with a checkbox rule. Check Mac screens, not only Chrome on Linux. |
+| Wide table in a dashboard panel | Last column cut off | Global `table{min-width:560px}` | Set `min-width:0` on that table, keep columns few |
+| Testing `#app-` links by changing the hash in an open tab | Stayed on the dashboard | Only page load read the hash | rc.7 also listens for `hashchange` |
+| Finding an official CCS logo | None in any repo | Not committed anywhere | Ask the College for the file; do not draw one |
 | Reaching the live site or the VM from a Claude cloud session | Blocked | The session's network allowlist does not include `ccs.dlsu.edu.ph`, and there is no SSH | Zef runs the VM commands and pastes the output. To check screens, seed a local copy (below). |
 | `git -C /srv/apps/scgss/current log` as `administrator` | "detected dubious ownership" | The code folder is owned by root | Use `sudo git -C …` |
 | `curl …/healthz` right after `systemctl restart` | "Couldn't connect" | Node was not listening yet (the service had been up 28 ms) | `sleep 5` first. If it still fails: `sudo journalctl -u app@scgss -n 30` |
@@ -106,12 +115,8 @@ Decisions already made (do not reopen):
 
 ## 6. Next step
 
-1. **Fix the failing test** (section 5, first row). Commit it to `main` and confirm 23 of 23 pass.
-2. **Number the 24 Nov fixes** as `1.0.0-rc.7`:
-   - add a `CHANGELOG.md` entry for `b784963` and `cd030f3`
-   - add a Versions tab entry in `index.html`
-   - set the header version and `server/package.json`
-   - tag `v1.0.0-rc.4` to `v1.0.0-rc.7`
+1. **Merge the `rc7` pull request into `main`** and tag `v1.0.0-rc.4` to `v1.0.0-rc.7`.
+2. **Add the official CCS logo** as `img/ccs-logo.png`.
 3. **Deploy rc.7 from `main`.** Follow `docs/DEPLOY.md`: database dump first, `setup-scgss.sh`, restart, `sleep 5`, health check. Confirm the commit with `sudo git … log -1` and the version in the header.
 4. **After deploying:**
    - Send reports verified under rc.5 or earlier to the Dean (they show under For verification with a note).
