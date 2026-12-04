@@ -15,18 +15,28 @@ const isStaff=()=>['admin','sysadmin'].indexOf(u().role)>-1;
 const msgs=C.toast=m=>toast(m);
 
 /* ---------- tabs and roles ---------- */
-const TABS=[['dash','Dashboard'],['form','Application form'],['par','Post-activity report'],['track','Tracking'],['verify','Verification'],['rpt','Summary of Expenses'],['records','Sheet & Drive'],['notif','Notifications'],['guide','Guidelines'],['flow','Workflow'],['settings','Roles'],['ver','Versions']];
+/* tabs come in groups (rc.8): a thin divider between groups on wide screens, and one grouped menu on phones and tablets */
+const TABS=[['dash','Dashboard','work'],['form','Application form','work'],['par','Post-activity report','work'],['track','Tracking','work'],['verify','Verification','work'],['rpt','Summary of Expenses','work'],
+  ['reports','Reports','records'],['records','Sheet & Drive','records'],['notif','Notifications','notif'],['guide','Guidelines','help'],['flow','Workflow','help'],['ver','Versions','help'],['settings','Roles','admin']];
+const GROUPS={work:'Work',records:'Records',notif:'Notifications',help:'Help',admin:'Administration'};
 const ALL=TABS.map(t=>t[0]);
-const APPR=['dash','notif','guide','flow','ver'];
-const ROLE_TABS={student:['dash','form','par','notif','guide','flow','ver'],adviser:APPR,chair:APPR,assoc:APPR,dean:APPR,
-  admin:['dash','track','verify','rpt','records','notif','guide','flow','ver'],
+const APPR=['dash','notif','guide','flow','ver'],LEAD=['dash','reports','notif','guide','flow','ver'];
+const ROLE_TABS={student:['dash','form','par','notif','guide','flow','ver'],adviser:APPR,chair:APPR,assoc:LEAD,dean:LEAD,
+  admin:['dash','track','verify','rpt','reports','records','notif','guide','flow','ver'],
   sysadmin:ALL};
 const views=$$('.view'),tabsEl=$('#tabs');
 const myTabs=()=>u()?TABS.filter(t=>ROLE_TABS[u().role].indexOf(t[0])>-1):[];
 const allowed=id=>myTabs().some(t=>t[0]===id);
 const unread=()=>D().notifs.filter(n=>n.to===u().email&&!n.read).length;
 const tabLabel=t=>t[0]==='notif'&&unread()?'Notifications ('+unread()+')':t[1];
-function buildTabs(){tabsEl.innerHTML='';myTabs().forEach(t=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.v=t[0];b.textContent=tabLabel(t);tabsEl.appendChild(b)})}
+function buildTabs(){tabsEl.innerHTML='';let g=null;myTabs().forEach(t=>{if(g&&t[2]!==g){const d=document.createElement('span');d.className='tabsep';d.setAttribute('aria-hidden','true');tabsEl.appendChild(d)}g=t[2];const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.v=t[0];b.textContent=tabLabel(t);tabsEl.appendChild(b)});buildTabSel()}
+/* phones and tablets: one native menu, grouped, so no tab is hidden off to the side */
+function buildTabSel(){const s=$('#tabsel');if(!s)return;const cur=state.cur==='app'?state.back:state.cur;let h='',g=null;
+  myTabs().forEach(t=>{if(t[2]!==g){if(g)h+='</optgroup>';g=t[2];h+='<optgroup label="'+esc(GROUPS[g])+'">'}h+='<option value="'+t[0]+'"'+(t[0]===cur?' selected':'')+'>'+esc(tabLabel(t))+'</option>'});s.innerHTML=h+(g?'</optgroup>':'')}
+document.addEventListener('change',e=>{if(e.target.id==='tabsel')show(e.target.value,true)});
+/* tablets: when the grouped tabs do not fit on one line, use the menu instead of a strip that scrolls sideways */
+function fitTabs(){const bar=$('#tabbar');if(!bar||bar.hidden)return;bar.classList.remove('compact');if(innerWidth<=700||innerWidth>900)return;if(tabsEl.scrollWidth>tabsEl.clientWidth+2)bar.classList.add('compact')}
+window.addEventListener('resize',()=>fitTabs());
 function tabFade(){tabsEl.classList.toggle('more',tabsEl.scrollWidth-tabsEl.clientWidth-tabsEl.scrollLeft>4)}
 tabsEl.addEventListener('scroll',tabFade,{passive:true});
 tabsEl.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowRight'&&k!=='ArrowLeft'&&k!=='Home'&&k!=='End')return;const bs=Array.from(tabsEl.querySelectorAll('button'));const i=bs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=k==='Home'?0:k==='End'?bs.length-1:(i+(k==='ArrowRight'?1:-1)+bs.length)%bs.length;bs[n].focus();bs[n].click()});window.addEventListener('resize',tabFade);
@@ -43,13 +53,13 @@ function show(id,push,appId){
   const tabId=id==='app'?state.back:id;
   $$('#tabs button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.v===tabId));if(b.dataset.v==='notif')b.textContent=tabLabel(['notif','Notifications'])});
   const sel=$('#tabs button[aria-selected="true"]');if(sel){const l=sel.offsetLeft,r=l+sel.offsetWidth;if(l<tabsEl.scrollLeft)tabsEl.scrollLeft=Math.max(0,l-8);else if(r>tabsEl.scrollLeft+tabsEl.clientWidth)tabsEl.scrollLeft=r-tabsEl.clientWidth+8}
-  tabFade();
+  fitTabs();tabFade();buildTabSel();
   if(R[id])R[id]();
   try{if(push)history.replaceState(null,'','#'+id)}catch(e){}
   window.scrollTo(0,0);
 }
 C.go=show;
-C.refresh=()=>{const y=window.scrollY;if(R[state.cur])R[state.cur]();window.scrollTo(0,y);$$('#tabs button').forEach(b=>{if(b.dataset.v==='notif')b.textContent=tabLabel(['notif','Notifications'])})};
+C.refresh=()=>{const y=window.scrollY;if(R[state.cur])R[state.cur]();window.scrollTo(0,y);$$('#tabs button').forEach(b=>{if(b.dataset.v==='notif')b.textContent=tabLabel(['notif','Notifications'])});buildTabSel()};
 let toastEl=null,toastT=0,toastO=0;
 function toast(m){
   if(!toastEl){toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.appendChild(toastEl)}
@@ -94,6 +104,12 @@ function doLogin(acc,hash){
 }
 /* an email link opened in a tab that already has SCGSS open */
 window.addEventListener('hashchange',()=>{if(!state.user)return;const m=/^#app-([A-Za-z0-9_-]+)$/.exec(location.hash);if(m)show('app',true,m[1])});
+/* Phones (rc.8): tables marked .stk show each row as a card. Each cell is labelled with its column heading,
+   copied here from the table's header (colspans counted), so builders do not have to repeat the labels. */
+function labelTables(){document.querySelectorAll('table.stk').forEach(t=>{
+  const hs=[];t.querySelectorAll('thead th').forEach(th=>{const n=+th.getAttribute('colspan')||1;for(let k=0;k<n;k++)hs.push(k?'':th.textContent.trim())});
+  t.querySelectorAll('tbody tr,tfoot tr').forEach(tr=>{let i=0;Array.from(tr.children).forEach(td=>{if(i>0&&hs[i]&&!td.hasAttribute('data-label'))td.setAttribute('data-label',hs[i]);i+=+td.getAttribute('colspan')||1})})})}
+let labelQ=false;new MutationObserver(()=>{if(labelQ)return;labelQ=true;requestAnimationFrame(()=>{labelQ=false;labelTables()})}).observe(document.body,{childList:true,subtree:true});
 /* signing out happens on the CCS portal, which owns the session */
 function logout(){fetch('/auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{}).then(()=>{location.href='/'})}
 
@@ -113,7 +129,7 @@ function listTable(list,o){
     '<td class="r num">'+money(C.projected(a))+(a.grant?'<div class="muted">grant '+money(a.grant.total)+'</div>':'')+'</td>'+
     '<td><span class="pill '+i.cls+'">'+esc(i.label)+'</span>'+(a.status==='pending'?'<div class="muted">'+esc(i.who)+'</div>':'')+'</td>'+(o.rfp?'<td class="mono">'+(a.report?esc(a.report.rfp):'<span class="muted">–</span>')+'</td>':'')+
     '<td class="mono muted">'+fmtT(a.updated).slice(5)+'</td><td>'+(o.action?o.action(a):'<button class="btn sm sec" data-open="'+a.id+'">Open</button>')+'</td></tr>'}).join('');
-  return '<div class="tbl"><table class="lt"><thead><tr><th>Reference</th>'+(o.noStudent?'':'<th>Student</th>')+'<th>Conference</th><th class="r">Projected (₱)</th><th>Status</th>'+(o.rfp?'<th>RFP</th>':'')+'<th>Updated</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  return '<div class="tbl"><table class="lt stk"><thead><tr><th>Reference</th>'+(o.noStudent?'':'<th>Student</th>')+'<th>Conference</th><th class="r">Projected (₱)</th><th>Status</th>'+(o.rfp?'<th>RFP</th>':'')+'<th>Updated</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 }
 function matches(a,q){return !q||[a.ref,a.studentName,a.conf.title,a.program,a.conf.venue,C.info(a).label].join(' ').toLowerCase().indexOf(q.toLowerCase())>-1}
 C.listTable=listTable;C.pill=pill;C.stepsHTML=stepsHTML;C.matches=matches;
@@ -185,7 +201,7 @@ function fundingHTML(apps){
   const share=(r,g)=>(g?Math.round(r/g*100):0)+'%';
   return '<div class="panel"><h3>Grants and reimbursement by degree</h3><p class="muted"><b>Granted</b>: total the Dean approved. <b>Reimbursed</b>: amounts on Summaries of Expenses the Dean has approved so far.</p>'+
     (keys.length?'<div class="tbl"><table class="fundtbl"><thead><tr><th>Degree</th><th class="r">Granted ₱</th><th class="r">Reimbursed ₱</th><th class="r">Share</th></tr></thead><tbody>'+
-      keys.map(k=>{const g=by[k];return '<tr><td><b>'+esc(k)+'</b><small class="muted"> · '+g.n+' grant'+(g.n===1?'':'s')+'</small></td><td class="r num">'+money(g.grant)+'</td><td class="r num">'+money(g.reimb)+'</td><td class="r num">'+share(g.reimb,g.grant)+'</td></tr>'}).join('')+
+      keys.map(k=>{const g=by[k];return '<tr><td><b>'+esc(k)+'</b><small class="muted fn">'+g.n+' grant'+(g.n===1?'':'s')+'</small></td><td class="r num">'+money(g.grant)+'</td><td class="r num">'+money(g.reimb)+'</td><td class="r num">'+share(g.reimb,g.grant)+'</td></tr>'}).join('')+
       '</tbody><tfoot><tr><th>All degrees · '+T.n+'</th><th class="r num">'+money(T.grant)+'</th><th class="r num">'+money(T.reimb)+'</th><th class="r num">'+share(T.reimb,T.grant)+'</th></tr></tfoot></table></div>':'<p class="empty-note">No grants approved in this period yet.</p>')+'</div>';
 }
 function attentionHTML(apps,remind){
@@ -226,10 +242,10 @@ function dashStudent(){
   const mine=D().apps.filter(a=>a.studentEmail===u().email).sort((x,y)=>y.updated-x.updated),n=D().notifs.filter(x=>x.to===u().email);
   const needs=[],today=C.manilaToday();
   mine.forEach(a=>{
-    if(a.status==='returned')needs.push('<div class="callout"><b>'+a.ref+'</b> was returned by your '+CH[a.returned.role].label+': "'+esc(a.returned.why)+'" <button class="btn sm" data-open="'+a.id+'" style="margin-left:8px">Reply or edit</button></div>');
+    if(a.status==='returned')needs.push('<div class="callout"><b>'+esc(a.ref)+'</b> was returned by your '+CH[a.returned.role].label+': "'+esc(a.returned.why)+'" <button class="btn sm" data-open="'+a.id+'" style="margin-left:8px">Reply or edit</button></div>');
     if(a.status==='approved'&&a.post.status==='none'){const left=C.daysBetween(today,C.dueDate(a)),late=left<0;
-      needs.push('<div class="callout '+(late?'':'info')+'"><b>'+a.ref+'</b> is approved. Submit the post-activity report (consolidated PDF, Post-Conference Report, and article with graphic) by <b>'+fmtD(C.dueDate(a))+'</b> ('+C.PAR_DAYS+' days after '+fmtD(a.conf.end)+')'+(today>=a.conf.end?(late?'. <b>It is overdue by '+(-left)+' day'+(left===-1?'':'s')+'.</b>':'. '+left+' day'+(left===1?'':'s')+' left.'):'. You will get a reminder by email and in-app.')+' <button class="btn sm" data-act="gopar" data-id="'+a.id+'" style="margin-left:8px">Submit report</button></div>')}
-    if(a.status==='approved'&&a.post.status==='returned')needs.push('<div class="callout"><b>'+a.ref+'</b> post-activity requirements were returned: "'+esc(a.post.verify&&a.post.verify.overall||'see remarks')+'" <button class="btn sm" data-act="gopar" data-id="'+a.id+'" style="margin-left:8px">Correct and resubmit</button></div>');
+      needs.push('<div class="callout '+(late?'':'info')+'"><b>'+esc(a.ref)+'</b> is approved. Submit the post-activity report (consolidated PDF, Post-Conference Report, and article with graphic) by <b>'+fmtD(C.dueDate(a))+'</b> ('+C.PAR_DAYS+' days after '+fmtD(a.conf.end)+')'+(today>=a.conf.end?(late?'. <b>It is overdue by '+(-left)+' day'+(left===-1?'':'s')+'.</b>':'. '+left+' day'+(left===1?'':'s')+' left.'):'. You will get a reminder by email and in-app.')+' <button class="btn sm" data-act="gopar" data-id="'+a.id+'" style="margin-left:8px">Submit report</button></div>')}
+    if(a.status==='approved'&&a.post.status==='returned')needs.push('<div class="callout"><b>'+esc(a.ref)+'</b> post-activity requirements were returned: "'+esc(a.post.verify&&a.post.verify.overall||'see remarks')+'" <button class="btn sm" data-act="gopar" data-id="'+a.id+'" style="margin-left:8px">Correct and resubmit</button></div>');
   });
   const cnt=g=>mine.filter(a=>C.info(a).group===g).length;
   return '<header><h2>My grants</h2><p class="muted">Follow each application from submission to reimbursement. Open one for the documents, messages and full history.</p></header>'+
@@ -326,7 +342,7 @@ function factsHTML(a){
 }
 function expensesHTML(a){
   const rows=a.expenses.map(x=>'<tr><td>'+esc(x.type)+'</td><td class="r num" data-label="Projected (₱)">'+money(x.amount)+'</td><td class="muted" data-label="Remarks">'+esc(x.remarks)+'</td></tr>').join('');
-  return '<div class="tbl"><table class="stk"><thead><tr><th>Expense</th><th class="r">Projected (₱)</th><th>Remarks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="r num" data-label="Projected (₱)">'+money(C.projected(a))+'</th><th></th></tr></tfoot></table></div>'+
+  return '<div class="tbl"><table class="stk nocq"><thead><tr><th>Expense</th><th class="r">Projected (₱)</th><th>Remarks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="r num" data-label="Projected (₱)">'+money(C.projected(a))+'</th><th></th></tr></tfoot></table></div>'+
    (a.grant?'<div class="callout ok" style="margin-top:10px"><b>Grant approved: ₱'+m2(a.grant.total)+'</b> • Funding Source: '+esc(a.grant.fund)+' • The Administrative Assistant confirms actual expenses upon submission of receipts for reimbursement.</div>':'');
 }
 function grantFields(a){
@@ -335,7 +351,7 @@ function grantFields(a){
    '<div class="field"><label for="d_fund">Funding source</label><input id="d_fund" type="text" maxlength="80" placeholder="e.g. Dean\'s Office fund"><small>One amount and one funding source for the whole grant. The Administrative Assistant breaks it down by receipt at reimbursement.</small></div></div>';
 }
 function historyHTML(a){
-  return '<div class="tbl"><table><thead><tr><th>When</th><th>By</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.history.filter(h=>h.action!=='Viewed document').reverse().map(h=>'<tr'+(h.cls?' class="denied"':'')+'><td class="mono muted">'+fmtT(h.at)+'</td><td>'+esc(h.by)+(h.role!=='system'?'<div class="muted">'+esc(ROLE_NAME[h.role]||h.role)+'</div>':'')+'</td><td><b>'+esc(h.action)+'</b></td><td>'+esc(h.note)+'</td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="tbl"><table class="stk"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.history.filter(h=>h.action!=='Viewed document').reverse().map(h=>'<tr'+(h.cls?' class="denied"':'')+'><td class="mono muted">'+fmtT(h.at)+'</td><td>'+esc(h.by)+(h.role!=='system'?'<div class="muted">'+esc(ROLE_NAME[h.role]||h.role)+'</div>':'')+'</td><td><b>'+esc(h.action)+'</b></td><td>'+esc(h.note)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 C.historyHTML=historyHTML;
 function whoLabel(a,e){return e===a.studentEmail?a.studentName+' (Student)':C.acct(e)?C.acct(e).name+' ('+C.acct(e).label+')':e}
@@ -382,7 +398,7 @@ function postHTML(a,full){
   return '<div class="card">'+(full?'':'<button type="button" class="btn sm sec" style="float:right" data-act="postfull" data-id="'+a.id+'">View full page</button>')+'<h3>Post-activity report <span class="pill '+(p.status==='verified'?'p-ok':p.status==='returned'?'p-warn':'p-wait')+'">'+({submitted:'for verification',returned:'returned',dean:'with the Dean',verified:p.summary?'approved by the Dean':'verified'}[p.status]||p.status)+'</span></h3>'+
    '<p class="muted">Submitted '+fmtT(p.submittedAt)+(p.cycle>1?' (version '+p.cycle+'; earlier versions stay on record)':'')+'</p>'+
    (p.status==='returned'&&flagged.length?'<div class="callout" style="margin-top:8px"><b>Requirements returned:</b> '+flagged.map(r=>esc(r[1])+(v.remarks[r[0]]?' ('+esc(v.remarks[r[0]])+')':'')).join('; ')+'</div>':'')+
-   '<div class="tbl" style="margin-top:8px"><table><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant</th><th class="r">For reimbursement (₱)</th>'+(ok?'<th class="r">Approved (₱)</th><th>Funding source</th><th>Remarks</th>':'')+'</tr></thead><tbody>'+
+   '<div class="tbl" style="margin-top:8px"><table class="stk"><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant</th><th class="r">For reimbursement (₱)</th>'+(ok?'<th class="r">Approved (₱)</th><th>Funding source</th><th>Remarks</th>':'')+'</tr></thead><tbody>'+
    p.items.map((l,i)=>{const w=ok?v.items[i]:null;return '<tr><td>'+esc(l.type)+'</td><td class="mono">'+esc(w?w.or:l.or)+'</td><td>'+esc(w?w.merchant:l.merchant)+'</td><td class="r num">'+money(l.amount)+'</td>'+(w?'<td class="r num">'+money(w.approved)+'</td><td>'+esc(w.fund)+'</td><td class="muted">'+esc(w.why)+'</td>':'')+'</tr>'}).join('')+
    '</tbody><tfoot><tr><th colspan="3">Total (approved grant ₱'+money(a.grant.total)+')</th><th class="r num">'+money(p.claimedTotal)+'</th>'+(ok?'<th class="r num">'+money(v.total)+'</th><th colspan="2"></th>':'')+'</tr></tfoot></table></div>'+
    '<h4 style="margin-top:12px">Documents the student says are in the consolidated PDF</h4><ol class="muted">'+C.REQ_POST.map(r=>'<li>'+(p.docs[r[0]]?'✓ ':'✗ ')+r[1]+'</li>').join('')+'</ol>'+(p.missingNote?'<p class="muted">Explanation for missing documents: '+esc(p.missingNote)+'</p>':'')+articleHTML(a)+'</div>';
@@ -401,7 +417,7 @@ R.app=function(){
   if(!a||!canView(a)){box.innerHTML='<div class="callout bad">You do not have access to this application.</div><button class="btn sec" data-act="back" style="margin-top:10px">Back</button>';return}
   const canDean=u().role==='dean'&&a.status==='pending'&&CHAIN[a.stage]==='dean'&&a.route.dean===u().email;
   box.innerHTML='<button class="btn sec sm" data-act="back" style="margin-bottom:12px">← Back</button>'+
-   '<div class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><div><span class="mono">'+esc(a.ref)+'</span> <span class="muted">· '+C.ayLabel(a.ay)+' · '+a.term.replace('Term','Term ')+'</span><h2 style="margin-top:2px">'+esc(a.conf.title)+'</h2></div><div>'+pill(a)+'</div></div>'+stepsHTML(a)+
+   '<div class="card"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px"><div><span class="mono">'+esc(a.ref)+'</span> <span class="muted">· '+esc(C.ayLabel(a.ay)+' · '+a.term.replace('Term','Term '))+'</span><h2 style="margin-top:2px">'+esc(a.conf.title)+'</h2></div><div>'+pill(a)+'</div></div>'+stepsHTML(a)+
    (a.status==='rejected'?'<div class="callout bad">Rejected by '+esc(a.rejected.by)+' ('+CH[a.rejected.role].label+'): '+esc(a.rejected.why)+'</div>':'')+'</div>'+
    '<div class="grid g2" style="margin-top:14px;align-items:start"><div style="display:grid;gap:14px;min-width:0">'+
     '<div class="card"><h3>Application</h3>'+factsHTML(a)+'</div>'+
@@ -631,7 +647,7 @@ function buildReview(){
     ['Conference',f.conf+' · '+fmtD(f.start)+' to '+fmtD(f.end)+' · '+f.venue],['Organizer · type',f.org+' · '+f.etype],['Event location',C.regionLabel(f.scope)],['Paper',f.title+' ('+f.ptype+', '+f.cls+', '+f.index+')'],['Projected total','₱'+money(C.total(f.exp.map(x=>({v:x.amount})),'v'))],['Attachment',f.file?f.file.orig:'none']];
   $('#review').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('');
   const adv=C.advisories(u().email,f.ay,FS.appId);
-  $('#advis').innerHTML=adv.length?'<div class="callout" style="margin-top:10px">Note for reviewers: you already have '+adv.map(a=>'<b>'+a.ref+'</b> ('+esc(C.info(a).label)+')').join(', ')+' in '+ayLabel(f.ay)+'. The grant is available once every academic year, so the adviser and staff will confirm eligibility. This does not block your submission.</div>':'';
+  $('#advis').innerHTML=adv.length?'<div class="callout" style="margin-top:10px">Note for reviewers: you already have '+adv.map(a=>'<b>'+esc(a.ref)+'</b> ('+esc(C.info(a).label)+')').join(', ')+' in '+ayLabel(f.ay)+'. The grant is available once every academic year, so the adviser and staff will confirm eligibility. This does not block your submission.</div>':'';
 }
 R.form=function(){
   const body=$('#formBody'),draft=D().drafts[u().email];
@@ -711,7 +727,7 @@ R.par=function(){
     '<li><b>Verification &amp; publication:</b> All submissions are verified by the Administrative Assistant, and your article may be featured on CCS News and Events.</li></ul></div></div>'+
    (a.post.status==='returned'?'<div class="callout"><b>Returned by the Administrative Assistant:</b> '+esc(v&&v.overall||'see the remarks below')+(flagged.length?'<br><b>Requirements to clarify or resubmit:</b>':'')+(v?'<ul>'+flagged.map(r=>'<li>'+r[1]+(v.remarks[r[0]]?': '+esc(v.remarks[r[0]]):'')+'</li>').join('')+C.REQ_CHECK.filter(r=>!v.returns[r[0]]&&v.remarks[r[0]]).map(r=>'<li>'+r[1]+': '+esc(v.remarks[r[0]])+'</li>').join('')+'</ul>':'')+'<span class="muted">Upload only what needs correcting. A new upload is saved as a new version (for example '+esc(a.ref)+'-PAR-v'+(p.cycle+1)+'.pdf); an upload you leave empty keeps the earlier version. Earlier versions stay on record.</span></div>':'')+
    '<h3>Summary of Expenses</h3><p class="muted">Itemize each expense with its corresponding official receipt or invoice (in PHP). Total expenses cannot exceed your approved grant: ₱'+m2(a.grant.total)+'.</p>'+
-   '<div class="tbl"><table><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant name</th><th class="r">Amount (₱)</th><th></th></tr></thead><tbody id="parRows"></tbody><tfoot><tr><th colspan="3">Total to be reimbursed</th><th class="r num" id="pl_total">0</th><th></th></tr></tfoot></table></div>'+
+   '<div class="tbl"><table class="stk"><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant name</th><th class="r">Amount (₱)</th><th></th></tr></thead><tbody id="parRows"></tbody><tfoot><tr><th colspan="3">Total to be reimbursed</th><th class="r num" id="pl_total">0</th><th></th></tr></tfoot></table></div>'+
    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><button type="button" class="btn sec sm" data-act="paradd">Add an expense</button><span id="pl_note" class="muted" data-grant="'+a.grant.total+'"></span></div><div class="msg" id="p_msg_lines" style="color:var(--bad);font-size:12px"></div>'+
    '<h3 style="margin-top:20px">1. Reimbursement Documents</h3><p class="muted">Combine the required documents into one (1) PDF file in the exact order listed below, and check the corresponding box for each item you include. Applications with missing documents may still be submitted, provided you state the reason in the remarks field below.</p>'+
    '<ol class="chk-list">'+C.REQ_POST.map(r=>'<li><label class="chk"><input type="checkbox" class="pl-doc" data-k="'+r[0]+'"'+((p.docs||{})[r[0]]?' checked':'')+'><span>'+r[1]+'</span></label></li>').join('')+'</ol>'+

@@ -10,7 +10,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pad3=n=>String(n).padStart(3,'0');
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtT=ts=>new Date(ts).toLocaleString('sv-SE',{timeZone:'Asia/Manila',hour12:false}).slice(0,16);
-const fmtD=s=>{if(!s)return '';const p=s.split('-');return (+p[2])+' '+MONTHS[p[1]-1]+' '+p[0]};
+const fmtD=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))return '';const p=s.split('-');return (+p[2])+' '+MONTHS[p[1]-1]+' '+p[0]};
 const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const addWorkdays=(s,n)=>{const d=new Date(s+'T00:00:00Z');while(n>0){d.setUTCDate(d.getUTCDate()+1);const w=d.getUTCDay();if(w!==0&&w!==6)n--}return d.toISOString().slice(0,10)};
 const round2=n=>Math.round(n*100)/100;
@@ -105,6 +105,16 @@ function validateForm(f){
   req(f.ay,0,'f_ay','Select the academic year.');req(f.term,0,'f_term','Select the term.');req(f.sid,0,'f_sid','Enter your student ID number.');req(f.prog,0,'f_prog','Select your degree program.');
   req(f.year,0,'f_year','Select your year level.');req(f.adv,0,'f_adv','Select your thesis adviser.');req(f.conf,0,'f_conf','Enter the conference title.');
   req(f.start,0,'f_start','Enter the start date.');req(f.end,0,'f_end','Enter the end date.');
+  /* closed lists and dates are checked against the allowed values: the screens and the Sheet trust them (security review, 4 Dec 2026) */
+  if(f.ay&&AYS.indexOf(f.ay)<0)add(0,'f_ay','Select the academic year from the list.');
+  if(f.term&&TERMS.indexOf(f.term)<0)add(0,'f_term','Select the term from the list.');
+  if(f.scope&&!CAP[f.scope])add(0,'f_scope','Select where the event takes place from the list.');
+  const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&!isNaN(Date.parse(v));
+  if(f.start&&!isDate(f.start))add(0,'f_start','Enter the start date as a date.');
+  if(f.end&&!isDate(f.end))add(0,'f_end','Enter the end date as a date.');
+  if(!Array.isArray(f.exp))f.exp=[];
+  if(f.exp.length>EXPENSE_TYPES.length+1||f.exp.some(x=>!x||EXPENSE_TYPES.concat('Per diem').indexOf(x.type)<0||String(x.remarks||'').length>200))add(2,'ex_0','One of the expense rows is not valid. Reload the page and try again.');
+  [['etype','f_etype'],['index','f_index'],['cls','f_title'],['ptype','f_title'],['year','f_year'],['prog','f_prog'],['adv','f_adv'],['name','f_name']].forEach(k=>{if(String(f[k[0]]==null?'':f[k[0]]).length>200)add(0,k[1],'One of the entries is too long (200 characters at most).')});
   if(f.start&&f.end&&f.end<f.start)add(0,'f_end','The end date is before the start date.');
   req(f.venue,0,'f_venue','Enter the venue.');req(f.org,0,'f_org','Enter the organizer.');req(f.etype,0,'f_etype','Select the type of event.');req(f.scope,0,'f_scope','Select where the event takes place.');
   [['sid','f_sid'],['conf','f_conf'],['venue','f_venue'],['org','f_org'],['title','f_title'],['cof','f_title'],['cos','f_title']].forEach(k=>{if(String(f[k[0]]==null?'':f[k[0]]).length>200)add(0,k[1],'One of the entries is too long (200 characters at most).')});
@@ -120,6 +130,57 @@ function validateForm(f){
   return e;
 }
 C.validateForm=validateForm;
+
+/* ---------- reports (1.0.0-rc.8): monthly and per academic year ----------
+   period = {kind:'month', ym:'2026-10'} or {kind:'ay', ay:'2627'}.
+   Monthly: what HAPPENED in that calendar month (Manila time), across every application.
+   Per academic year: every application filed under that academic year (all terms), whatever month it happened in. */
+const manilaYM=ts=>ts?new Date(ts+288e5).toISOString().slice(0,7):'';
+const manilaDay=ts=>ts?new Date(ts+288e5).toISOString().slice(0,10):'';
+const AY_MONTHS=ay=>{const y=2000+(+ay.slice(0,2));const out=[];for(let i=0;i<12;i++){const m=(7+i)%12+1,yy=m>=8?y:y+1;out.push(yy+'-'+String(m).padStart(2,'0'))}return out}; /* August to July */
+function reportData(apps,period,today){
+  today=today||manilaToday();
+  const isM=period.kind==='month',cohort=isM?apps:apps.filter(a=>a.ay===period.ay);
+  const inP=ts=>!!ts&&(!isM||manilaYM(ts)===period.ym);
+  const histIn=(a,act)=>a.history.filter(h=>h.action===act&&inP(h.at)).length;
+  const sum=(xs,f)=>round2(xs.reduce((t,x)=>t+(Number(f(x))||0),0));
+  const avg=xs=>xs.length?Math.round(xs.reduce((t,x)=>t+x,0)/xs.length*10)/10:null;
+  const received=cohort.filter(a=>inP(a.created));
+  const granted=cohort.filter(a=>a.grant&&inP(a.grant.at));
+  const posted=cohort.filter(a=>a.post&&a.post.submittedAt&&inP(a.post.submittedAt));
+  const reimb=cohort.filter(a=>a.post&&a.post.summary&&inP(a.post.summary.at));
+  const filed=cohort.filter(a=>a.report&&inP(a.report.at));
+  const overdue=cohort.filter(a=>a.status==='approved'&&(a.post.status==='none'||!a.post.status||a.post.status==='returned')&&dueDate(a)<today);
+  const by=(xs,key,val)=>{const o={};xs.forEach(a=>{const k=key(a)||'(none)';o[k]=o[k]||{n:0,amt:0};o[k].n++;o[k].amt=round2(o[k].amt+(Number(val(a))||0))});return Object.keys(o).sort((x,y)=>o[y].amt-o[x].amt||o[y].n-o[x].n||x.localeCompare(y)).map(k=>({key:k,n:o[k].n,amt:o[k].amt}))};
+  const vt=a=>a.post.verify&&a.post.verify.total||0;
+  const d={
+    period,label:isM?(MONTHS[+period.ym.slice(5)-1]+' '+period.ym.slice(0,4)):('AY 20'+period.ay.slice(0,2)+'–20'+period.ay.slice(2)),
+    basis:isM?'Activity in this month (Manila time), across every application.':'Every application filed under this academic year, all terms.',
+    counts:{received:received.length,endorsed:cohort.reduce((t,a)=>t+histIn(a,'Endorsed'),0),returned:cohort.reduce((t,a)=>t+histIn(a,'Returned to student'),0),
+      rejected:cohort.reduce((t,a)=>t+histIn(a,'Rejected'),0),granted:granted.length,posted:posted.length,reimbursed:reimb.length,filed:filed.length,overdue:overdue.length},
+    money:{projected:sum(received,projected),granted:sum(granted,a=>a.grant.total),reimbursed:sum(reimb,vt)},
+    days:{toGrant:avg(granted.map(a=>daysBetween(manilaDay(a.created),manilaDay(a.grant.at)))),
+      grantToFiled:avg(filed.filter(a=>a.grant).map(a=>daysBetween(manilaDay(a.grant.at),manilaDay(a.report.at))))},
+    byDegree:by(granted,a=>a.program,a=>a.grant.total),
+    byLocation:by(granted,a=>regionLabel(a.conf.scope),a=>a.grant.total),
+    byFund:by(granted,a=>a.grant.fund,a=>a.grant.total),
+    reimbByFund:by(reimb,a=>a.grant&&a.grant.fund,vt),
+    overdue:overdue.map(a=>({ref:a.ref,id:a.id,student:a.studentName,due:dueDate(a),days:daysBetween(dueDate(a),today)})).sort((x,y)=>y.days-x.days),
+    list:cohort.filter(a=>inP(a.created)||(a.grant&&inP(a.grant.at))||(a.post&&a.post.summary&&inP(a.post.summary.at))||(a.report&&inP(a.report.at))).sort((x,y)=>x.ref<y.ref?-1:1)
+      .map(a=>({id:a.id,ref:a.ref,student:a.studentName,program:a.program,conference:a.conf.title,status:info(a).label,projected:projected(a),granted:a.grant?a.grant.total:null,reimbursed:a.post&&a.post.summary?vt(a):null,rfp:a.report?a.report.rfp:''}))
+  };
+  if(!isM){
+    d.byTerm=TERMS.map(t=>{const xs=cohort.filter(a=>a.term===t);return {key:t.replace('Term','Term '),n:xs.length,granted:xs.filter(a=>a.grant).length,amt:sum(xs.filter(a=>a.grant),a=>a.grant.total),reimbursed:sum(xs.filter(a=>a.post&&a.post.summary),vt)}});
+    d.byMonth=AY_MONTHS(period.ay).map(ym=>({key:MONTHS[+ym.slice(5)-1]+' '+ym.slice(0,4),received:cohort.filter(a=>manilaYM(a.created)===ym).length,
+      granted:cohort.filter(a=>a.grant&&manilaYM(a.grant.at)===ym).length,amt:sum(cohort.filter(a=>a.grant&&manilaYM(a.grant.at)===ym),a=>a.grant.total),
+      reimbursed:sum(cohort.filter(a=>a.post&&a.post.summary&&manilaYM(a.post.summary.at)===ym),vt),filed:cohort.filter(a=>a.report&&manilaYM(a.report.at)===ym).length}));
+  }
+  return d;
+}
+/* the months that have any activity, newest first, for the month picker */
+const reportMonths=apps=>{const s=new Set([manilaYM(now())]);apps.forEach(a=>{[a.created,a.grant&&a.grant.at,a.post&&a.post.submittedAt,a.post&&a.post.summary&&a.post.summary.at,a.report&&a.report.at].forEach(t=>{if(t)s.add(manilaYM(t))})});return Array.from(s).filter(Boolean).sort().reverse()};
+Object.assign(C,{reportData,reportMonths,manilaYM,AY_MONTHS});
+
 /* the columns written to the Google Sheet, one row per application. getFiles() returns the files table. */
 C.makeSheetCols=function(getFiles){
 const SHEET_COLS=[

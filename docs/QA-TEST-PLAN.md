@@ -100,5 +100,21 @@ Run this after every install or update, on the live VM or a test copy, with test
 | G11 | Summary of Expenses on screen and in the PDF | CCS logo at the top left (once `img/ccs-logo.png` is added), title beside it, no SOE number |
 | G12 | Preview a document as an approver, then open the Approval History | No "Viewed document" entry; the view is in the access log |
 
+## H. Changes in 1.0.0-rc.8
+
+| # | Do | Expect |
+| --- | --- | --- |
+| H1 | Sign in as Dean, Associate Dean, Administrative Assistant, System Administrator | A **Reports** tab under Records. Students, advisers and Chairs do not have it |
+| H2 | Reports > Monthly, pick a month with activity | Counts and amounts match the applications that month (check one grant and one RFP by hand) |
+| H3 | Reports > Academic year | By term (Term 1 to 3) and month by month (Aug to Jul) tables; totals match the dashboard for that year |
+| H4 | Download CSV and Download PDF | CSV opens in Excel with the sections; PDF is A4 with the CCS logo and page numbers |
+| H5 | Desktop | Tabs show thin dividers between Work, Records, Notifications, Help |
+| H6 | Phone, and iPad portrait as Administrative Assistant | A **Go to** menu with the grouped pages instead of the tab strip; choosing one opens it |
+| H7 | Phone and iPad: dashboard list, application history, post-activity expenses, verification | Labelled cards; nothing scrolls sideways except Tracking, Sheet, Roles and the printed form |
+| H8 | As a student, submit with a term or academic year changed to HTML (browser tools) | Refused: "Select the term from the list." |
+| H9 | Dean returns an application; student resubmits with a different Thesis Adviser | The application starts again from the new Thesis Adviser; earlier decisions cleared in the history |
+| H10 | Send 11 messages within an hour on one application | The 11th is refused with a "wait a while" message |
+| H11 | `curl -sI https://ccs.dlsu.edu.ph/scgss/` | Content-Security-Policy includes `form-action 'self'` and `base-uri 'none'` |
+
 ## Automated tests
-`cd server && TEST_DATABASE_URL=postgres://user@127.0.0.1:5432/postgres npm test` needs a PostgreSQL test database. 24 tests (1.0.0-rc.7). They cover sign-in and roles, a whole application to filing, restart persistence, file access, the origin check, roles screen safeguards, signer overlaps, the public file list, the access list CSV, file ownership (a file can be attached only by its uploader, once), and the post-activity report (three uploads, article word limits, missing documents with an explanation, no Per diem, resubmission keeping earlier files, and the RFP email text), and the Dean's approval of the Summary of Expenses (no signature on the grant, approval only by the Dean with a PNG signature, return with remarks, no filing before approval), the upload limit and purge, text limits, rollback after an error, and the rc.7 email link, privacy note and history change. They do not cover the Google link, the privacy checks D5 and D8 to D10, or the layout.
+`cd server && TEST_DATABASE_URL=postgres://user@127.0.0.1:5432/postgres npm test` needs a PostgreSQL test database. 26 tests (1.0.0-rc.8). They cover sign-in and roles, a whole application to filing, restart persistence, file access, the origin check, roles screen safeguards, signer overlaps, the public file list, the access list CSV, file ownership (a file can be attached only by its uploader, once), and the post-activity report (three uploads, article word limits, missing documents with an explanation, no Per diem, resubmission keeping earlier files, and the RFP email text), and the Dean's approval of the Summary of Expenses (no signature on the grant, approval only by the Dean with a PNG signature, return with remarks, no filing before approval), the upload limit and purge, text limits, rollback after an error, the rc.7 email link, privacy note and history change, the rc.8 security review checks (closed lists, re-routing on resubmit, message limits, PNG signatures, the app's Content-Security-Policy, 413), and the monthly and academic-year report figures. They do not cover the Google link, the privacy checks D5 and D8 to D10, or the layout.

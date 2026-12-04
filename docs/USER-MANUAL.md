@@ -4,6 +4,9 @@ SCGSS is the College of Computer Studies system for conference grant requests. Y
 
 Your role decides what you see. If you get "Your account is not set up", ask the System Administrator to add you.
 
+## Finding your way
+The tabs are grouped: **Work** (your dashboard and tasks), **Records** (Reports, Sheet & Drive), **Notifications**, **Help** (Guidelines, Workflow, Versions) and **Administration** (Roles). On a phone, or a tablet when the tabs do not fit, use the **Go to** menu at the top instead.
+
 ## Privacy in one minute
 - The system keeps your name, DLSU email, student ID, degree program, year level, conference and expense details, the PDFs you upload, signatures, and a log of who opened or changed what.
 - Only the people handling your application see it. Emails show your name, the reference, the event and the status, never amounts.
@@ -42,6 +45,7 @@ You get reminders by email and in the app. The Administrative Assistant may retu
 5. If the Dean is the Thesis Adviser, the Associate Dean approves the grant, and later the Summary of Expenses, in the Dean's place. If the Chair is the adviser, the Chair step is skipped. If the Associate Dean is the adviser, the Dean is next.
 6. You can only act when it is your turn. Use **Messages** to write to the student or another approver. Open only applications you handle: every file you open is logged.
 7. The Dean's dashboard can be filtered by academic year and term.
+8. **Reports** (Dean and Associate Dean): choose **Monthly** and a month, or **Academic year** and a year. Monthly counts what happened in that month; Academic year counts every application filed under that year, with tables by term and by month. **Download CSV** or **Download PDF** to share it.
 
 ## Administrative Assistant
 1. After approval, wait for the student's post-activity report. You are notified.
@@ -51,6 +55,7 @@ You get reminders by email and in the app. The Administrative Assistant may retu
 5. After the Dean approves, open **Summary of Expenses**: **Download** or **Print** the Student Conference Grant Summary of Expenses (with the Dean's signature), submit it to the FAO, then record the RFP number. The student is emailed.
 6. Reports verified before 1.0.0-rc.6 have no Dean approval yet: open them on the Verification screen and send them to the Dean.
 7. If you correct someone's data, say why in a comment. It is logged.
+8. **Reports**: monthly and per academic year figures (applications, grants, reimbursements, filings at the FAO, turnaround, overdue reports), with CSV and PDF download.
 
 ## System Administrator
 - **Roles tab:** add, switch off or delete people; upload a CSV with a preview first. There must always be one active System Administrator, one Dean, one Associate Dean, and one Chair per department.
