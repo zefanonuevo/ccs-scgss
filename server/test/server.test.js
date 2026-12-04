@@ -455,3 +455,41 @@ test('emails link to the application and carry the new privacy note; viewing a d
   assert.equal(a.history.some((h) => h.action === 'Viewed document'), false, 'not in the Approval History');
   assert.equal(R.PRIVACY_VERSION, '2026-12-04');
 });
+
+test('security review (4 Dec 2026): closed lists, re-routing, limits, signature format', async (t) => {
+  const s = await boot(); t.after(s.close);
+  const maria = s.as(MARIA), DEAN = 'elena.navarro@dlsu.edu.ph', ASSOC = 'carla.mendoza@dlsu.edu.ph', CHAIR = 'luis.mercado@dlsu.edu.ph';
+  /* HTML or unknown values in the academic year, term, location, dates or expense type are refused */
+  for (const bad of [{ term: '<img src=x onerror=alert(1)>' }, { ay: '26<meta http-equiv=refresh>' }, { scope: 'moon' }, { start: '1<form>-01-01' }, { end: '2026-13-45x' }]) {
+    const f = Object.assign(form(await maria.upload('x.pdf'), REYES), bad);
+    assert.equal((await maria.act('submit', '', f)).ok, false, JSON.stringify(bad));
+  }
+  const fx = form(await maria.upload('x.pdf'), REYES); fx.exp[0].type = '<b>x</b>';
+  assert.equal((await maria.act('submit', '', fx)).ok, false, 'unknown expense type');
+  assert.equal(R.u.fmtD('1<form>-01-01'), '', 'a malformed date prints as nothing');
+  /* a student cannot cut the Dean out by naming the Dean as adviser after the Dean returns it */
+  const sub = await maria.act('submit', '', form(await maria.upload('r.pdf'), REYES)); const id = sub.result.appId;
+  assert.equal((await s.as(REYES).act('endorse', id, 'ok')).ok, true);
+  assert.equal((await s.as(CHAIR).act('endorse', id, 'ok')).ok, true);
+  assert.equal((await s.as(ASSOC).act('endorse', id, 'ok')).ok, true);
+  assert.equal((await s.as(DEAN).act('returnApp', id, 'check the budget')).ok, true);
+  assert.equal((await maria.act('resubmit', id, form(sub.result && { id: (await maria.upload('r3.pdf')).id }, DEAN), 'changed adviser', [])).ok, true);
+  const st = (await (await maria.get('/api/state')).json()).state.apps.find((a) => a.id === id);
+  assert.equal(st.stage, 0, 'a new route starts again from the Thesis Adviser');
+  assert.deepEqual(Object.keys(st.decisions), [], 'earlier decisions are cleared');
+  assert.equal((await s.as(ASSOC).act('approveGrant', id, { confirm: true, amount: 5000, fund: 'x' })).ok, false, 'the Associate Dean cannot jump in');
+  /* messages: at most 5 files each and 10 an hour */
+  const six = []; for (let i = 0; i < 6; i++) six.push((await maria.upload('c' + i + '.pdf')).id);
+  assert.equal((await maria.act('comment', id, 'files', six, null, null)).ok, false, 'six files on one message');
+  let sent = 0; for (let i = 0; i < 12; i++) if ((await maria.act('comment', id, 'q' + i, [], null, null)).ok) sent++;
+  assert.equal(sent, 9, 'ten messages an hour (the reply sent with the resubmission counts as one)');
+  /* only the Dean's signature may be longer than 6000 characters; a long data:image text elsewhere is refused */
+  assert.equal((await s.as(REYES).act('comment', id, 'data:image/' + 'A'.repeat(7000), [], null, null)).ok, false);
+  /* the remembered signature must be a PNG */
+  assert.equal((await maria.post('/api/sig', { data: 'data:image/svg+xml,<svg onload=alert(1)>' })).status, 400);
+  assert.equal((await maria.post('/api/sig', { data: PNG })).status, 200);
+  /* the app sends its own Content-Security-Policy; too-large requests get 413 */
+  const page = await maria.get('/api/state');
+  assert.match(page.headers.get('content-security-policy') || '', /form-action 'self'.*base-uri 'none'/);
+  assert.equal((await maria.post('/api/action', { name: 'comment', appId: id, args: ['x'.repeat(600000)] })).status, 413);
+});

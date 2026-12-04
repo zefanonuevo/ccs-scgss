@@ -36,6 +36,8 @@ function portalChecker(portalUrl, ttlMs = 10000) {
   };
 }
 
+/* the same policy Apache sends (deploy/apache-app-scgss.conf), so the app is protected even if the Apache header is missing (security review, 4 Dec 2026) */
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; frame-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'; form-action 'self'; base-uri 'none'; object-src 'none'";
 function createApp({ store, engine, gas, me, config }) {
   const cfg = Object.assign({ siteRoot: path.resolve(__dirname, '..'), filesDir: path.resolve(__dirname, 'data/files'), baseUrl: '', autoStudents: true, trustProxy: 1 }, config);
   fs.mkdirSync(cfg.filesDir, { recursive: true });
@@ -44,7 +46,7 @@ function createApp({ store, engine, gas, me, config }) {
   app.disable('x-powered-by');
   app.set('trust proxy', cfg.trustProxy); // how many proxies sit in front: the access log's address is the real visitor only if this is right
   app.use((req, res, next) => {
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Cache-Control': 'no-store', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()' });
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN', 'Cache-Control': 'no-store', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'Content-Security-Policy': CSP });
     next();
   });
 
@@ -77,7 +79,7 @@ function createApp({ store, engine, gas, me, config }) {
   /* ---------- state and actions ---------- */
   app.get('/api/state', who, ah(async (req, res) => res.json({ ok: true, state: await engine.snapshotFor(req.user) })));
 
-  app.post('/api/action', sameOrigin, who, express.json({ limit: '2mb' }), ah(async (req, res) => {
+  app.post('/api/action', sameOrigin, who, express.json({ limit: '512kb' }), ah(async (req, res) => {
     const b = req.body || {};
     const name = String(b.name || ''), args = Array.isArray(b.args) ? b.args : [];
     let result;
@@ -109,6 +111,7 @@ function createApp({ store, engine, gas, me, config }) {
     const p = path.join(cfg.filesDir, id);
     if (!fs.existsSync(p)) return res.status(404).json({ ok: false, error: 'The stored file is missing.' });
     store.audit(req.user.email, req.query.download ? 'file_download' : 'file_view', (a ? a.ref : 'draft') + ' ' + id, req.ip); // who opened which personal document
+    res.removeHeader('Content-Security-Policy'); /* the browser's PDF viewer can refuse to open under a page policy; files are nosniff with a fixed type */
     res.set({ 'Content-Type': f.type || 'application/octet-stream', 'Content-Disposition': (req.query.download ? 'attachment' : 'inline') + '; filename="' + String(f.name || f.orig).replace(/[^\w.\-]+/g, '_') + '"', 'Cache-Control': 'private, no-store' });
     fs.createReadStream(p).on('error', () => res.destroy()).pipe(res); // the file may vanish after the check above
   });
@@ -120,7 +123,7 @@ function createApp({ store, engine, gas, me, config }) {
   }));
   app.post('/api/sig', sameOrigin, who, express.json({ limit: '256kb' }), ah(async (req, res) => {
     const d = req.body && req.body.data;
-    if (typeof d !== 'string' || d.indexOf('data:image') !== 0) return res.status(400).json({ ok: false, error: 'Not a signature image.' });
+    if (typeof d !== 'string' || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 300000) return res.status(400).json({ ok: false, error: 'Not a signature image.' });
     await store.putSig(req.user.email, d); res.json({ ok: true });
   }));
 
@@ -188,6 +191,7 @@ function createApp({ store, engine, gas, me, config }) {
   app.get('/img/ccs-logo.png', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(cfg.siteRoot, 'img/ccs-logo.png'), (e) => { if (e && !res.headersSent) res.status(404).end(); }));
   app.get('/shared/rules.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(cfg.siteRoot, 'shared/rules.js')));
   app.use((req, res) => res.status(404).type('text').send('Not found'));
+  app.use((err, req, res, next) => { if (err && (err.type === 'entity.too.large' || err.status === 413) && !res.headersSent) return res.status(413).json({ ok: false, error: 'This is too large to send. Nothing was saved.' }); next(err); });
   app.use((err, req, res, next) => { console.error('[error]', req.method, req.path, err); if (res.headersSent) return next(err); res.status(500).json({ ok: false, error: 'Something went wrong on the server. Nothing was saved.' }); });
   return app;
 }

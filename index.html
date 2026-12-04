@@ -338,7 +338,12 @@ button.kpi:active{transform:scale(.98)}
   .stk td:first-child,.stk th:first-child{display:block;font-weight:600}
   .stk td[colspan]{display:block}
   .stk td[data-label="Remarks"]:empty{display:none}
-  .stk input{max-width:58%}
+  .stk input,.stk select{max-width:60%;min-width:0}
+  .stk input[type=checkbox]{max-width:none}
+  .stk td:empty{display:none}
+  /* list cards: reference as the title, actions at the end */
+  .lt.stk td:first-child .lnk{font-size:15px}
+  .lt.stk td:last-child{justify-content:flex-start;padding-top:8px}
 }
 .paper table.rp{border-collapse:collapse;border:1px solid #777}
 .paper table.rp td,.paper table.rp th{border:1px solid #777}

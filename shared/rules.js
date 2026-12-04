@@ -10,7 +10,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const pad3=n=>String(n).padStart(3,'0');
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtT=ts=>new Date(ts).toLocaleString('sv-SE',{timeZone:'Asia/Manila',hour12:false}).slice(0,16);
-const fmtD=s=>{if(!s)return '';const p=s.split('-');return (+p[2])+' '+MONTHS[p[1]-1]+' '+p[0]};
+const fmtD=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))return '';const p=s.split('-');return (+p[2])+' '+MONTHS[p[1]-1]+' '+p[0]};
 const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const addWorkdays=(s,n)=>{const d=new Date(s+'T00:00:00Z');while(n>0){d.setUTCDate(d.getUTCDate()+1);const w=d.getUTCDay();if(w!==0&&w!==6)n--}return d.toISOString().slice(0,10)};
 const round2=n=>Math.round(n*100)/100;
@@ -105,6 +105,16 @@ function validateForm(f){
   req(f.ay,0,'f_ay','Select the academic year.');req(f.term,0,'f_term','Select the term.');req(f.sid,0,'f_sid','Enter your student ID number.');req(f.prog,0,'f_prog','Select your degree program.');
   req(f.year,0,'f_year','Select your year level.');req(f.adv,0,'f_adv','Select your thesis adviser.');req(f.conf,0,'f_conf','Enter the conference title.');
   req(f.start,0,'f_start','Enter the start date.');req(f.end,0,'f_end','Enter the end date.');
+  /* closed lists and dates are checked against the allowed values: the screens and the Sheet trust them (security review, 4 Dec 2026) */
+  if(f.ay&&AYS.indexOf(f.ay)<0)add(0,'f_ay','Select the academic year from the list.');
+  if(f.term&&TERMS.indexOf(f.term)<0)add(0,'f_term','Select the term from the list.');
+  if(f.scope&&!CAP[f.scope])add(0,'f_scope','Select where the event takes place from the list.');
+  const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&!isNaN(Date.parse(v));
+  if(f.start&&!isDate(f.start))add(0,'f_start','Enter the start date as a date.');
+  if(f.end&&!isDate(f.end))add(0,'f_end','Enter the end date as a date.');
+  if(!Array.isArray(f.exp))f.exp=[];
+  if(f.exp.length>EXPENSE_TYPES.length+1||f.exp.some(x=>!x||EXPENSE_TYPES.concat('Per diem').indexOf(x.type)<0||String(x.remarks||'').length>200))add(2,'ex_0','One of the expense rows is not valid. Reload the page and try again.');
+  [['etype','f_etype'],['index','f_index'],['cls','f_title'],['ptype','f_title'],['year','f_year'],['prog','f_prog'],['adv','f_adv'],['name','f_name']].forEach(k=>{if(String(f[k[0]]==null?'':f[k[0]]).length>200)add(0,k[1],'One of the entries is too long (200 characters at most).')});
   if(f.start&&f.end&&f.end<f.start)add(0,'f_end','The end date is before the start date.');
   req(f.venue,0,'f_venue','Enter the venue.');req(f.org,0,'f_org','Enter the organizer.');req(f.etype,0,'f_etype','Select the type of event.');req(f.scope,0,'f_scope','Select where the event takes place.');
   [['sid','f_sid'],['conf','f_conf'],['venue','f_venue'],['org','f_org'],['title','f_title'],['cof','f_title'],['cos','f_title']].forEach(k=>{if(String(f[k[0]]==null?'':f[k[0]]).length>200)add(0,k[1],'One of the entries is too long (200 characters at most).')});

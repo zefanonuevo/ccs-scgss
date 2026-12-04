@@ -56,7 +56,7 @@ function upsert_(key, row) {
   // A value that starts with = + - or @ would run as a formula (students type some of these fields). A leading ' keeps it as plain text.
   var values = headers.map(function (h) {
     var v = row[h] === undefined ? '' : row[h];
-    return (typeof v === 'string' && /^[=+\-@]/.test(v)) ? "'" + v : v;
+    return (typeof v === 'string' && /^[=+\-@\t\r]/.test(v)) ? "'" + v : v;
   });
   var refCol = headers.indexOf('Reference') + 1;
   var at = 0;

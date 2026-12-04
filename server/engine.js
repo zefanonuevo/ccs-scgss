@@ -172,6 +172,7 @@ E.approveGrant=function(actor,a,o){
   const err=turnErr(a,actor);if(err)return deny(a,actor,err);
   if(CHAIN[a.stage]!=='dean')return ERR('Only the Dean approves the grant.');
   const amt=Number(o.amount),fund=String(o.fund||'').trim(),cap=CAP[a.conf.scope],pt=projected(a);
+  if(!cap)return ERR('The event location of this application is not valid. Return it to the student to correct it.');
   if(o.amount===''||o.amount==null||!(amt>0))return ERR('Enter the approved grant amount. Use Reject to decline the application.');
   if(!fund)return ERR('Enter the funding source for the grant.');
   if(fund.length>80)return ERR('The funding source is too long.');
@@ -221,7 +222,10 @@ function counterparts(a,actor){
   return [last?last.email:a.studentEmail];
 }
 /* to (optional): who should receive the message. The thread itself stays visible to everyone on the application. */
+/* limits on messages (security review, 4 Dec 2026): each message emails people, and each file goes to Drive */
+const MAX_FILES_PER_MSG=5,MAX_MSG_PER_HOUR=10,MAX_CLAR_FILES=40;
 E.comment=function(actor,a,text,fileIds,to,topic){
+  if(topic&&(typeof topic!=='object'||String(topic.kind||'').length>80||String(topic.item||'').length>120))return ERR('The question topic is not valid.');
   const isRoute=Object.keys(a.route).some(k=>a.route[k]===actor.email);
   const ok=actor.email===a.studentEmail||isRoute||actor.role==='admin';
   if(!ok)return deny(a,actor,'You are not part of this application, so you cannot comment on it.');
@@ -229,6 +233,10 @@ E.comment=function(actor,a,text,fileIds,to,topic){
   if(!text&&!(fileIds&&fileIds.length))return ERR('Write a message or attach a file.');
   let rcpt=to&&to.length?to.filter(e=>e!==actor.email&&participants(a).indexOf(e)>-1):counterparts(a,actor).filter(e=>e!==actor.email);
   if(!rcpt.length)return ERR('Choose who should receive this message.');
+  if(fileIds&&fileIds.length>MAX_FILES_PER_MSG)return ERR('Attach at most '+MAX_FILES_PER_MSG+' files to one message.');
+  if(fileIds&&fileIds.length&&['rejected','completed'].indexOf(a.status)>-1)return ERR('Files can no longer be added to this application.');
+  if(a.comments.filter(c=>c.email===actor.email&&c.at>now()-36e5).length>=MAX_MSG_PER_HOUR)return ERR('You have sent many messages on this application in the last hour. Wait a while and try again.');
+  if(fileIds&&a.clar+fileIds.length>MAX_CLAR_FILES)return ERR('This application already has the most files allowed for messages. Ask the Administrative Assistant for help.');
   if(badFiles(actor,fileIds))return ERR(NOT_YOURS);
   const ids=saveClar(a,actor,fileIds);
   a.comments.push({id:'c'+(++db.seq),at:now(),by:nm(a,actor),role:actor.role,email:actor.email,text,files:ids,to:rcpt,topic:topic||null});
@@ -241,9 +249,10 @@ E.resubmit=function(actor,a,f,reply,fileIds){
   if(a.status!=='returned')return ERR('This application was not returned.');
   reply=String(reply||'').trim();
   if(!f&&!reply)return ERR('Reply to the remarks, or edit the application, before resubmitting.');
+  if(fileIds&&fileIds.length>MAX_FILES_PER_MSG)return ERR('Attach at most '+MAX_FILES_PER_MSG+' files to one message.');
   if(badFiles(actor,fileIds))return ERR(NOT_YOURS);
   if(f&&f.file&&f.file.id!==a.attach.fileId&&!ownFile(actor,f.file.id))return ERR(NOT_YOURS);
-  let changed=[];
+  let changed=[],rerouted=false;
   if(f){
     f=Object.assign({},f,{ay:a.ay,term:a.term});
     const errs=validateForm(f);if(errs.length)return {err:errs[0].msg,errs};
@@ -251,14 +260,17 @@ E.resubmit=function(actor,a,f,reply,fileIds){
     const adv=a.route.adviser,oldProg=a.program;
     applyForm(a,f);
     if(JSON.stringify([a.conf,a.paper,a.expenses.map(x=>x.amount+x.remarks),a.program,a.year,a.sid,a.studentName])!==was)changed.push('form details');
-    if(f.adv!==adv||oldProg!==f.prog){const r=routeFor(f.prog,f.adv);if(r.err)return r;a.route=r;if(f.adv!==adv)changed.push('thesis adviser');if(oldProg!==f.prog)changed.push('degree program (Department Chair re-set)')}
+    if(f.adv!==adv||oldProg!==f.prog){const r=routeFor(f.prog,f.adv);if(r.err)return r;rerouted=JSON.stringify(r)!==JSON.stringify(a.route);a.route=r;if(f.adv!==adv)changed.push('thesis adviser');if(oldProg!==f.prog)changed.push('degree program (Department Chair re-set)')}
     if(f.file&&f.file.id!==a.attach.fileId){const old=db.files[a.attach.fileId],fm=db.files[f.file.id];a.attach.version++;a.attach.fileId=f.file.id;
       fm.name=a.ref+'-v'+a.attach.version+'.pdf';fm.appId=a.id;fm.kind='Application requirements (v'+a.attach.version+')';fm.folder='Applications/'+a.key;fm.by=actor.name;fm.at=now();fm.version=a.attach.version;if(old)old.superseded=true;changed.push('requirements PDF (v'+a.attach.version+')')}
   }
   const ids=saveClar(a,actor,fileIds);
   if(reply||ids.length)a.comments.push({id:'c'+(++db.seq),at:now(),by:nm(a,actor),role:'student',email:actor.email,text:reply,files:ids,to:[a.route[a.returned.role]]});
+  /* a new adviser or degree program changes who signs: the application starts again from the Thesis Adviser and earlier decisions are cleared,
+     so no one can be skipped by re-routing (security review, 4 Dec 2026) */
+  if(rerouted){a.decisions={};a.returned.role='adviser';a.returned.stage=0;changed.push('approval route (starts again from the Thesis Adviser)')}
   const s=a.returned.role;a.status='pending';a.stage=a.returned.stage;a.returned=null;a.cycle++;
-  hist(a,actor,'Resubmitted',(changed.length?'Edited: '+changed.join(', ')+'. ':'')+(reply?'Reply: "'+reply+'"':'')+(ids.length?' '+ids.length+' file(s) attached.':'')+' Back to the '+CH[s].label+'; earlier decisions kept.');
+  hist(a,actor,'Resubmitted',(changed.length?'Edited: '+changed.join(', ')+'. ':'')+(reply?'Reply: "'+reply+'"':'')+(ids.length?' '+ids.length+' file(s) attached.':'')+' Back to the '+CH[s].label+(rerouted?'; earlier decisions cleared.':'; earlier decisions kept.'));
   lineReq(a,s);
   sync(a,'Resubmitted');return OK;
 };
@@ -492,17 +504,19 @@ E.markViewed=function(actor,a,fileId){
   /* ---------- run one action on the server ---------- */
   const ACTIONS = new Set(['submit', 'endorse', 'approveGrant', 'returnApp', 'reject', 'comment', 'resubmit', 'submitPost', 'postReview', 'approveSummary', 'returnSummary', 'complete', 'remind', 'markRead', 'markViewed']);
   /* no typed text may be longer than this (the signature image and the article, which has its own limit, are the longest allowed) */
-  const tooLong = (x, d = 0) => (typeof x === 'string' ? x.length > 6000 && x.indexOf('data:image/') !== 0 : !!x && typeof x === 'object' && d < 6 && Object.values(x).some((v) => tooLong(v, d + 1)));
+  /* every text is capped at 6000 characters; only the Dean's signature image (approveSummary, checked there) may be longer (security review, 4 Dec 2026) */
+  const tooLong = (x, d = 0) => (typeof x === 'string' ? x.length > 6000 : !!x && typeof x === 'object' && (d >= 6 || Object.keys(x).some((k) => tooLong(x[k], d + 1))));
+  const withoutSig = (name, args) => (name === 'approveSummary' && args[0] && typeof args[0] === 'object' ? [Object.assign({}, args[0], { signature: '' })].concat(args.slice(1)) : args);
   const runNow = (actor, name, appId, args) => {
     if (!ACTIONS.has(name)) return ERR('Unknown action.');
-    if (tooLong(args)) return ERR('One of the texts is too long. Shorten it and try again.');
+    if (tooLong(withoutSig(name, args))) return ERR('One of the texts is too long. Shorten it and try again.');
     if (name === 'submit') return E.submit(actor, args[0]);
     if (name === 'markRead') { E.markRead(actor.email, args[0]); return OK; }
     const a = byId(appId);
     if (!a || !mayView(actor, a)) return ERR('That application was not found.');
     if (name === 'markViewed') { E.markViewed(actor, a, args[0]); return OK; }
     const before = JSON.stringify(a), filesBefore = JSON.stringify(db.files);
-    const r = E[name](actor, a, ...args);
+    const r = E[name](actor, a, ...(name === 'remind' ? [] : args)); /* "auto" reminders come only from the server's own timer */
     if (r && r.err && !r.denied) { /* a failed action leaves nothing behind */
       const snap = JSON.parse(before); Object.keys(a).forEach((k) => { delete a[k]; }); Object.assign(a, snap); db.files = JSON.parse(filesBefore);
     }
