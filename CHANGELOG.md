@@ -24,7 +24,40 @@ Numbering: **Major** (2.0) means how people work changes; **Minor** (1.1) means 
 
 # Versions
 
-## 1.0.0-rc.7 (4 Dec 2026 · Release candidate · current)
+## 1.0.0-rc.8 (4 Dec 2026 · Release candidate · current)
+
+Reports, grouped tabs, phone and tablet layout, and the fixes from the 4 Dec security review (code review and attack tests on a local copy).
+
+**Reports** (new tab for the Dean, Associate Dean, Administrative Assistant and System Administrator)
+- **Monthly**: what happened in the chosen month (Manila time), across every application: applications received (and projected ₱), endorsements, returns, rejections, grants approved (count and ₱), post-activity reports submitted, Summaries of Expenses the Dean approved (count and ₱), filings at the FAO.
+- **Academic year**: every application filed under the chosen academic year, all terms, with a table by term and a month-by-month table (August to July).
+- Both: grants by degree program, event location and funding source; reimbursements by funding source; average days from submission to grant and from grant to filing; post-activity reports overdue today; the list of applications in the report (links open each one).
+- **Download CSV** (sections, opens in Excel or Sheets) and **Download PDF** (A4, with the CCS logo).
+- The figures are calculated in `shared/rules.js` (`reportData`) and covered by a server test.
+
+**Tabs**
+- Grouped: Work · Records (Reports, Sheet & Drive) · Notifications · Help (Guidelines, Workflow, Versions) · Administration (Roles), with a thin divider between groups.
+- Phones (700 px and narrower), and tablets when the tabs do not fit on one line, show one **Go to** menu with the same groups instead of a strip that scrolls sideways.
+
+**Phones and tablets**
+- Wide tables (application lists, history, expenses, receipts, verification lists) become labelled cards on phones and tablets in portrait, and also when a table sits in a narrow column on a wide screen. Long status labels wrap. The funding table fits on a phone.
+- Checked on iPhone (390 px), iPad (768 and 820 px portrait) and iPad landscape (1180 px): no screen scrolls sideways. Tracking, the Sheet preview, the workflow matrix, Roles and the printed Summary of Expenses still scroll inside their own box.
+
+**Security** (review of 4 Dec 2026)
+- The academic year, term, event location, dates and expense types are checked against the allowed values on the server, and escaped on every screen. Before, a student could put HTML in the term or academic year and it was shown to approvers. The Content-Security-Policy blocked scripts in production, but a page redirect or form was still possible.
+- Resubmitting with a different Thesis Adviser or degree program restarts the approval from the Thesis Adviser and clears earlier decisions, so no signatory can be skipped by re-routing.
+- The grant cannot be approved when the event location is not one of the five categories.
+- Messages: at most 5 files each, 10 messages an hour per person per application, 40 message files per application; no new files on rejected or completed applications. Each message emails people and each file goes to Drive.
+- Every text is capped at 6000 characters except the Dean's signature image; the action request limit is 512 KB; oversized requests get 413 instead of 500.
+- Remembered signatures must be PNG. The signature on the Summary of Expenses is checked before it is shown.
+- The app sends its own Content-Security-Policy (adds `form-action 'self'`, `base-uri 'none'`, `object-src 'none'`; same in `deploy/apache-app-scgss.conf`). Uploaded files are served without it so the browser's PDF viewer still opens them.
+- CSV downloads and the Google Sheet neutralise cells that start with `=`, `+`, `-`, `@`, tab or carriage return.
+- Reminders marked "automatic" can only come from the server's own timer.
+- Tests: 26 (new: the security review checks, and the report figures).
+
+**To deploy:** update the app as usual. Also replace the Content-Security-Policy line in Apache from `deploy/apache-app-scgss.conf` and reload Apache, and paste the updated `google/Code.gs` into Apps Script (Deploy > Manage deployments > Edit > New version).
+
+## 1.0.0-rc.7 (4 Dec 2026 · Release candidate)
 
 College feedback of 4 Dec 2026, plus the fixes from the review that were committed on 24 Nov without a version.
 

@@ -15,18 +15,28 @@ const isStaff=()=>['admin','sysadmin'].indexOf(u().role)>-1;
 const msgs=C.toast=m=>toast(m);
 
 /* ---------- tabs and roles ---------- */
-const TABS=[['dash','Dashboard'],['form','Application form'],['par','Post-activity report'],['track','Tracking'],['verify','Verification'],['rpt','Summary of Expenses'],['records','Sheet & Drive'],['notif','Notifications'],['guide','Guidelines'],['flow','Workflow'],['settings','Roles'],['ver','Versions']];
+/* tabs come in groups (rc.8): a thin divider between groups on wide screens, and one grouped menu on phones and tablets */
+const TABS=[['dash','Dashboard','work'],['form','Application form','work'],['par','Post-activity report','work'],['track','Tracking','work'],['verify','Verification','work'],['rpt','Summary of Expenses','work'],
+  ['reports','Reports','records'],['records','Sheet & Drive','records'],['notif','Notifications','notif'],['guide','Guidelines','help'],['flow','Workflow','help'],['ver','Versions','help'],['settings','Roles','admin']];
+const GROUPS={work:'Work',records:'Records',notif:'Notifications',help:'Help',admin:'Administration'};
 const ALL=TABS.map(t=>t[0]);
-const APPR=['dash','notif','guide','flow','ver'];
-const ROLE_TABS={student:['dash','form','par','notif','guide','flow','ver'],adviser:APPR,chair:APPR,assoc:APPR,dean:APPR,
-  admin:['dash','track','verify','rpt','records','notif','guide','flow','ver'],
+const APPR=['dash','notif','guide','flow','ver'],LEAD=['dash','reports','notif','guide','flow','ver'];
+const ROLE_TABS={student:['dash','form','par','notif','guide','flow','ver'],adviser:APPR,chair:APPR,assoc:LEAD,dean:LEAD,
+  admin:['dash','track','verify','rpt','reports','records','notif','guide','flow','ver'],
   sysadmin:ALL};
 const views=$$('.view'),tabsEl=$('#tabs');
 const myTabs=()=>u()?TABS.filter(t=>ROLE_TABS[u().role].indexOf(t[0])>-1):[];
 const allowed=id=>myTabs().some(t=>t[0]===id);
 const unread=()=>D().notifs.filter(n=>n.to===u().email&&!n.read).length;
 const tabLabel=t=>t[0]==='notif'&&unread()?'Notifications ('+unread()+')':t[1];
-function buildTabs(){tabsEl.innerHTML='';myTabs().forEach(t=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.v=t[0];b.textContent=tabLabel(t);tabsEl.appendChild(b)})}
+function buildTabs(){tabsEl.innerHTML='';let g=null;myTabs().forEach(t=>{if(g&&t[2]!==g){const d=document.createElement('span');d.className='tabsep';d.setAttribute('aria-hidden','true');tabsEl.appendChild(d)}g=t[2];const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.dataset.v=t[0];b.textContent=tabLabel(t);tabsEl.appendChild(b)});buildTabSel()}
+/* phones and tablets: one native menu, grouped, so no tab is hidden off to the side */
+function buildTabSel(){const s=$('#tabsel');if(!s)return;const cur=state.cur==='app'?state.back:state.cur;let h='',g=null;
+  myTabs().forEach(t=>{if(t[2]!==g){if(g)h+='</optgroup>';g=t[2];h+='<optgroup label="'+esc(GROUPS[g])+'">'}h+='<option value="'+t[0]+'"'+(t[0]===cur?' selected':'')+'>'+esc(tabLabel(t))+'</option>'});s.innerHTML=h+(g?'</optgroup>':'')}
+document.addEventListener('change',e=>{if(e.target.id==='tabsel')show(e.target.value,true)});
+/* tablets: when the grouped tabs do not fit on one line, use the menu instead of a strip that scrolls sideways */
+function fitTabs(){const bar=$('#tabbar');if(!bar||bar.hidden)return;bar.classList.remove('compact');if(innerWidth<=700||innerWidth>900)return;if(tabsEl.scrollWidth>tabsEl.clientWidth+2)bar.classList.add('compact')}
+window.addEventListener('resize',()=>fitTabs());
 function tabFade(){tabsEl.classList.toggle('more',tabsEl.scrollWidth-tabsEl.clientWidth-tabsEl.scrollLeft>4)}
 tabsEl.addEventListener('scroll',tabFade,{passive:true});
 tabsEl.addEventListener('keydown',e=>{const k=e.key;if(k!=='ArrowRight'&&k!=='ArrowLeft'&&k!=='Home'&&k!=='End')return;const bs=Array.from(tabsEl.querySelectorAll('button'));const i=bs.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const n=k==='Home'?0:k==='End'?bs.length-1:(i+(k==='ArrowRight'?1:-1)+bs.length)%bs.length;bs[n].focus();bs[n].click()});window.addEventListener('resize',tabFade);
@@ -43,13 +53,13 @@ function show(id,push,appId){
   const tabId=id==='app'?state.back:id;
   $$('#tabs button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.v===tabId));if(b.dataset.v==='notif')b.textContent=tabLabel(['notif','Notifications'])});
   const sel=$('#tabs button[aria-selected="true"]');if(sel){const l=sel.offsetLeft,r=l+sel.offsetWidth;if(l<tabsEl.scrollLeft)tabsEl.scrollLeft=Math.max(0,l-8);else if(r>tabsEl.scrollLeft+tabsEl.clientWidth)tabsEl.scrollLeft=r-tabsEl.clientWidth+8}
-  tabFade();
+  fitTabs();tabFade();buildTabSel();
   if(R[id])R[id]();
   try{if(push)history.replaceState(null,'','#'+id)}catch(e){}
   window.scrollTo(0,0);
 }
 C.go=show;
-C.refresh=()=>{const y=window.scrollY;if(R[state.cur])R[state.cur]();window.scrollTo(0,y);$$('#tabs button').forEach(b=>{if(b.dataset.v==='notif')b.textContent=tabLabel(['notif','Notifications'])})};
+C.refresh=()=>{const y=window.scrollY;if(R[state.cur])R[state.cur]();window.scrollTo(0,y);$$('#tabs button').forEach(b=>{if(b.dataset.v==='notif')b.textContent=tabLabel(['notif','Notifications'])});buildTabSel()};
 let toastEl=null,toastT=0,toastO=0;
 function toast(m){
   if(!toastEl){toastEl=document.createElement('div');toastEl.className='toast';toastEl.setAttribute('role','status');document.body.appendChild(toastEl)}

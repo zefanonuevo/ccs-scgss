@@ -5,7 +5,8 @@ const {$,$$,money,esc,fmtT,fmtD,fmtSize,round2}=C.u;
 const E=C.E,D=()=>C.db,R=C.R,ACT=C.ACT,state=C.state,CH=C.CH,CHAIN=C.CHAIN;
 const u=()=>state.user,toast=m=>C.toast(m);
 const opt=(v,l,sel)=>'<option value="'+esc(v)+'"'+(sel?' selected':'')+'>'+esc(l)+'</option>';
-const csv=rows=>rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
+/* a cell that starts with = + - @ (or tab, CR) would run as a formula in Excel or Sheets; a leading ' keeps it as text. Numbers are left alone. */
+const csv=rows=>rows.map(r=>r.map(c=>{const n=typeof c==='number';c=String(c==null?'':c);if(!n&&/^[=+\-@\t\r]/.test(c))c="'"+c;return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\r\n');
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type||'text/csv'}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
 /* ---------- tracking table ---------- */
@@ -211,6 +212,99 @@ R.rpt=function(){
 };
 document.addEventListener('change',e=>{if(e.target.id==='r_sel'){state.rpt=e.target.value;R.rpt()}});
 ACT.rfile=async()=>{const a=D().apps.find(x=>x.id===state.rpt),r=await E.complete(u(),a,{rfp:$('#r_rfp').value});if(r.err){$('#r_msg').textContent=r.err;toast(r.err);return}toast('Filed at the '+FAO+'. The student was notified.');R.rpt()};
+
+
+/* ---------- Reports (1.0.0-rc.8): monthly and per academic year, for the Dean, Associate Dean and office staff ---------- */
+const RP={kind:'month',ym:'',ay:''};
+const rpStat=(l,v,sub,tone)=>'<div class="stat'+(tone?' '+tone:'')+'"><span class="stat-l">'+esc(l)+'</span><b>'+v+'</b><span class="stat-s">'+sub+'</span></div>';
+const rpTable=(head,rows,foot,cls)=>'<div class="tbl"><table class="stk '+(cls||'')+'"><thead><tr>'+head.map((h,i)=>'<th'+(i&&/₱|Count|Days|Grants|Received|Filed|Apps/.test(h)?' class="r"':'')+'>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+  (rows.length?rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i&&(typeof c==='number'||/^(\d+|–)$/.test(c))?' class="r num"':'')+'>'+(typeof c==='number'?money(c):c)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+head.length+'" class="muted">Nothing in this period.</td></tr>')+'</tbody>'+
+  (foot?'<tfoot><tr>'+foot.map((c,i)=>'<th'+(i&&(typeof c==='number'||/^\d+$/.test(c))?' class="r num"':'')+'>'+(typeof c==='number'?money(c):c)+'</th>').join('')+'</tr></tfoot>':'')+'</table></div>';
+const days=v=>v==null?'–':v+' day'+(v===1?'':'s');
+function rpData(){
+  const months=C.reportMonths(D().apps);
+  if(!RP.ym||months.indexOf(RP.ym)<0)RP.ym=months[0];
+  if(!RP.ay){const cur=D().apps.map(a=>a.ay).sort().reverse()[0];RP.ay=C.AYS.indexOf(cur)>-1?cur:'2627'}
+  return {months,d:C.reportData(D().apps,RP.kind==='month'?{kind:'month',ym:RP.ym}:{kind:'ay',ay:RP.ay})};
+}
+const monthName=ym=>['January','February','March','April','May','June','July','August','September','October','November','December'][+ym.slice(5)-1]+' '+ym.slice(0,4);
+R.reports=function(){
+  const {months,d}=rpData(),c=d.counts,m=d.money,isM=RP.kind==='month';
+  const grp=(title,sub,body)=>'<div class="panel" style="margin-top:14px"><h3>'+title+'</h3>'+(sub?'<p class="muted">'+sub+'</p>':'')+body+'</div>';
+  const kv=rows=>rows.map(r=>[esc(r.key),r.n,r.amt]);
+  $('#repBody').innerHTML=
+   '<div class="toolbar" role="group" aria-label="Report period" style="flex-wrap:wrap;align-items:flex-end;gap:10px">'+
+    '<div class="seg" role="group" aria-label="Report type" style="margin:0"><button type="button" data-act="rpkind" data-k="month" aria-pressed="'+isM+'">Monthly</button><button type="button" data-act="rpkind" data-k="ay" aria-pressed="'+!isM+'">Academic year</button></div>'+
+    (isM?'<div class="field"><label for="rp_m">Month</label><select id="rp_m">'+months.map(x=>opt(x,monthName(x),x===RP.ym)).join('')+'</select></div>'
+        :'<div class="field"><label for="rp_ay">Academic year</label><select id="rp_ay">'+C.AYS.map(v=>opt(v,'AY 20'+v.slice(0,2)+'–20'+v.slice(2),v===RP.ay)).join('')+'</select></div>')+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" data-act="rpcsv">Download CSV</button><button class="btn sm" data-act="rppdf">Download PDF</button></div>'+
+   '</div>'+
+   '<p class="muted" style="margin:10px 0 12px"><b>'+esc(isM?monthName(RP.ym):d.label)+'.</b> '+esc(d.basis)+'</p>'+
+   '<div class="stats">'+
+     rpStat('Applications received',c.received,'Projected ₱'+money(m.projected))+
+     rpStat('Grants approved',c.granted,'₱'+money(m.granted)+' granted','')+
+     rpStat('Reimbursed',c.reimbursed,'₱'+money(m.reimbursed)+' on Dean-approved summaries')+
+     rpStat('Filed at the FAO',c.filed,'RFP numbers recorded')+
+     rpStat('Returned or rejected',c.returned+c.rejected,c.returned+' returned · '+c.rejected+' rejected')+
+     rpStat('Post-activity reports',c.posted,'submitted by students')+
+     rpStat('Average days to grant',d.days.toGrant==null?'–':d.days.toGrant,'from submission to the Dean\'s approval')+
+     rpStat('Overdue reports',c.overdue,c.overdue?'past the '+C.PAR_DAYS+'-day deadline today':'none overdue today',c.overdue?'attn':'')+
+   '</div>'+
+   (isM?'':grp('By term','Applications filed under '+esc(d.label)+', by term.',rpTable(['Term','Apps','Grants','Granted ₱','Reimbursed ₱'],d.byTerm.map(r=>[esc(r.key),String(r.n),String(r.granted),r.amt,r.reimbursed]),
+      ['Total',String(d.byTerm.reduce((t,r)=>t+r.n,0)),String(d.byTerm.reduce((t,r)=>t+r.granted,0)),d.byTerm.reduce((t,r)=>round2(t+r.amt),0),d.byTerm.reduce((t,r)=>round2(t+r.reimbursed),0)]))+
+     grp('Month by month','August to July. Each figure is counted in the month it happened.',rpTable(['Month','Received','Grants','Granted ₱','Reimbursed ₱','Filed'],d.byMonth.map(r=>[esc(r.key),String(r.received),String(r.granted),r.amt,r.reimbursed,String(r.filed)]))))+
+   '<div class="grid g2" style="align-items:start">'+
+     grp('Grants by degree program','Grants the Dean approved in this period.',rpTable(['Degree','Grants','Granted ₱'],kv(d.byDegree).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
+     grp('Grants by event location','',rpTable(['Location','Grants','Granted ₱'],kv(d.byLocation).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
+     grp('Grants by funding source','',rpTable(['Funding source','Grants','Granted ₱'],kv(d.byFund).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
+     grp('Reimbursements by funding source','Summaries of Expenses the Dean approved in this period.',rpTable(['Funding source','Count','Reimbursed ₱'],kv(d.reimbByFund).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
+   '</div>'+
+   grp('Turnaround','Calendar days, averaged over this period.','<dl class="who"><dt>Submission to grant</dt><dd>'+days(d.days.toGrant)+'</dd><dt>Grant to filing at the FAO</dt><dd>'+days(d.days.grantToFiled)+'</dd></dl>')+
+   grp('Overdue post-activity reports','Approved grants whose report is past due today ('+fmtD(C.manilaToday())+').',
+     rpTable(['Reference','Student','Due','Days late'],d.overdue.map(o=>['<a href="#app-'+esc(o.id)+'" class="lnk mono">'+esc(o.ref)+'</a>',esc(o.student),esc(fmtD(o.due)),String(o.days)])))+
+   grp('Applications in this report',d.list.length+' application'+(d.list.length===1?'':'s')+(isM?' with activity in this month.':'.'),
+     rpTable(['Reference','Student','Degree','Conference','Status','Projected ₱','Granted ₱','Reimbursed ₱','RFP No.'],d.list.map(x=>['<a href="#app-'+esc(x.id)+'" class="lnk mono">'+esc(x.ref)+'</a>',esc(x.student),esc(x.program),esc(x.conference),esc(x.status),x.projected,x.granted==null?'–':x.granted,x.reimbursed==null?'–':x.reimbursed,esc(x.rfp||'–')])));
+};
+document.addEventListener('change',e=>{if(e.target.id==='rp_m'){RP.ym=e.target.value;R.reports()}if(e.target.id==='rp_ay'){RP.ay=e.target.value;R.reports()}});
+ACT.rpkind=t=>{RP.kind=t.dataset.k;R.reports()};
+const rpName=()=>'scgss-report-'+(RP.kind==='month'?RP.ym:'AY'+RP.ay);
+ACT.rpcsv=()=>{
+  const {d}=rpData(),c=d.counts,m=d.money,rows=[['CCS Student Conference Grant Support System'],['Report',RP.kind==='month'?monthName(RP.ym):d.label],['Basis',d.basis],['Generated',fmtT(Date.now())],[],
+    ['Figure','Count','Amount (PHP)'],['Applications received',c.received,m.projected],['Grants approved',c.granted,m.granted],['Reimbursed (Dean-approved summaries)',c.reimbursed,m.reimbursed],['Filed at the FAO',c.filed,''],['Endorsements',c.endorsed,''],['Returned to student',c.returned,''],['Rejected',c.rejected,''],['Post-activity reports submitted',c.posted,''],['Overdue post-activity reports (today)',c.overdue,''],['Average days: submission to grant',d.days.toGrant==null?'':d.days.toGrant,''],['Average days: grant to FAO filing',d.days.grantToFiled==null?'':d.days.grantToFiled,'']];
+  const sec=(t,h,rs)=>{rows.push([],[t],h);rs.forEach(r=>rows.push(r))};
+  if(d.byTerm)sec('By term',['Term','Applications','Grants','Granted (PHP)','Reimbursed (PHP)'],d.byTerm.map(r=>[r.key,r.n,r.granted,r.amt,r.reimbursed]));
+  if(d.byMonth)sec('Month by month',['Month','Received','Grants','Granted (PHP)','Reimbursed (PHP)','Filed'],d.byMonth.map(r=>[r.key,r.received,r.granted,r.amt,r.reimbursed,r.filed]));
+  sec('Grants by degree program',['Degree','Grants','Granted (PHP)'],d.byDegree.map(r=>[r.key,r.n,r.amt]));
+  sec('Grants by event location',['Location','Grants','Granted (PHP)'],d.byLocation.map(r=>[r.key,r.n,r.amt]));
+  sec('Grants by funding source',['Funding source','Grants','Granted (PHP)'],d.byFund.map(r=>[r.key,r.n,r.amt]));
+  sec('Reimbursements by funding source',['Funding source','Count','Reimbursed (PHP)'],d.reimbByFund.map(r=>[r.key,r.n,r.amt]));
+  sec('Overdue post-activity reports',['Reference','Student','Due','Days late'],d.overdue.map(o=>[o.ref,o.student,o.due,o.days]));
+  sec('Applications',['Reference','Student','Degree','Conference','Status','Projected (PHP)','Granted (PHP)','Reimbursed (PHP)','RFP No.'],d.list.map(x=>[x.ref,x.student,x.program,x.conference,x.status,x.projected,x.granted==null?'':x.granted,x.reimbursed==null?'':x.reimbursed,x.rfp]));
+  download(rpName()+'.csv','﻿'+csv(rows));toast('Report downloaded as CSV.');
+};
+ACT.rppdf=async()=>{
+  const {d}=rpData(),c=d.counts,m=d.money,P=C.PDF,doc=new P.Doc(),CW=P.W-2*P.M,G=[0.93,0.94,0.93],GREEN=[0.04,0.42,0.27];
+  const logo=await P.jpegOf('img/ccs-logo.png',48,48),tx=logo?P.M+logo.w+12:P.M,top=30;
+  if(logo)doc.image(logo,P.M,top,logo.w,logo.h);
+  doc.text('DE LA SALLE UNIVERSITY · COLLEGE OF COMPUTER STUDIES',tx,top+8,8,true,GREEN);
+  doc.text('Student Conference Grants Report',tx,top+24,15,true);
+  doc.text(RP.kind==='month'?'Monthly report · '+monthName(RP.ym):'Academic year report · '+d.label,tx,top+42,11,false);
+  doc.y=Math.max(top+(logo?logo.h:0),top+52)+10;
+  doc.block(d.basis+' Generated '+fmtT(Date.now())+'.',8,false,[0.4,0.4,0.4]);doc.gap(6);
+  const H=t=>({t,b:true,fill:G}),N=v=>({t:typeof v==='number'?money(v):String(v),a:'r'});
+  const sec=(t,cols,head,rows)=>{doc.gap(10);doc.block(t,10.5,true);doc.gap(2);doc.table(cols,[head.map((h,i)=>Object.assign(H(h),i?{a:'r'}:{}))].concat(rows.length?rows:[[{t:'Nothing in this period.',span:cols.length}]]),{size:8.5})};
+  const w3=[CW-200,80,120];
+  sec('Summary',w3,['Figure','Count','Amount (PHP)'],[['Applications received',N(c.received),N(m.projected)],['Grants approved',N(c.granted),N(m.granted)],['Reimbursed (Dean-approved summaries)',N(c.reimbursed),N(m.reimbursed)],['Filed at the FAO',N(c.filed),''],['Returned to student · rejected',N(c.returned+' · '+c.rejected),''],['Post-activity reports submitted',N(c.posted),''],['Overdue post-activity reports (today)',N(c.overdue),''],['Average days: submission to grant',N(d.days.toGrant==null?'-':d.days.toGrant),''],['Average days: grant to FAO filing',N(d.days.grantToFiled==null?'-':d.days.grantToFiled),'']]);
+  if(d.byTerm)sec('By term',[CW-330,80,80,85,85],['Term','Applications','Grants','Granted','Reimbursed'],d.byTerm.map(r=>[r.key,N(r.n),N(r.granted),N(r.amt),N(r.reimbursed)]));
+  if(d.byMonth)sec('Month by month',[CW-370,70,70,85,85,60],['Month','Received','Grants','Granted','Reimbursed','Filed'],d.byMonth.map(r=>[r.key,N(r.received),N(r.granted),N(r.amt),N(r.reimbursed),N(r.filed)]));
+  sec('Grants by degree program',w3,['Degree','Grants','Granted (PHP)'],d.byDegree.map(r=>[r.key,N(r.n),N(r.amt)]));
+  sec('Grants by event location',w3,['Location','Grants','Granted (PHP)'],d.byLocation.map(r=>[r.key,N(r.n),N(r.amt)]));
+  sec('Grants by funding source',w3,['Funding source','Grants','Granted (PHP)'],d.byFund.map(r=>[r.key,N(r.n),N(r.amt)]));
+  sec('Reimbursements by funding source',w3,['Funding source','Count','Reimbursed (PHP)'],d.reimbByFund.map(r=>[r.key,N(r.n),N(r.amt)]));
+  sec('Overdue post-activity reports',[110,CW-290,100,80],['Reference','Student','Due','Days late'],d.overdue.map(o=>[o.ref,o.student,fmtD(o.due),N(o.days)]));
+  sec('Applications',[78,92,58,CW-458,70,80,80],['Reference','Student','Degree','Status','Granted','Reimbursed','RFP No.'],d.list.map(x=>[x.ref,x.student,x.program,x.status,N(x.granted==null?'-':x.granted),N(x.reimbursed==null?'-':x.reimbursed),x.rfp||'-']));
+  downloadBlob(rpName()+'.pdf',doc.finish());toast('Report downloaded as PDF.');
+};
 
 /* ---------- Google Sheet and Drive ---------- */
 let drvSel=null;

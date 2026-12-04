@@ -493,3 +493,27 @@ test('security review (4 Dec 2026): closed lists, re-routing, limits, signature 
   assert.match(page.headers.get('content-security-policy') || '', /form-action 'self'.*base-uri 'none'/);
   assert.equal((await maria.post('/api/action', { name: 'comment', appId: id, args: ['x'.repeat(600000)] })).status, 413);
 });
+
+test('reports: monthly counts what happened in the month; academic year counts the applications filed under it', () => {
+  const day = 864e5, oct10 = Date.UTC(2026, 9, 10, 2), nov3 = Date.UTC(2026, 10, 3, 2);
+  const mk = (ref, ay, term, created, grantAt, extra) => Object.assign({ id: ref, ref, ay, term, status: 'approved', stage: 4, program: 'BSCS-ST', studentName: 'S', route: {}, conf: { title: 'C', scope: 'intl', start: '2026-10-05', end: '2026-10-09' },
+    expenses: [{ amount: 1000 }], created, grant: grantAt ? { total: 500, fund: "Dean's Office", at: grantAt } : null, post: { status: 'none' }, report: null, history: [{ action: 'Endorsed', at: created + 1000 }] }, extra || {});
+  const apps = [
+    mk('A', '2627', 'Term1', oct10, oct10 + 5 * day, { status: 'completed', post: { status: 'verified', submittedAt: nov3, summary: { at: nov3 + day }, verify: { total: 400 } }, report: { at: nov3 + 2 * day, rfp: 'R1' } }),
+    mk('B', '2627', 'Term2', nov3, null, { status: 'pending', stage: 0 }),
+    mk('C', '2526', 'Term3', oct10, oct10 + day, { conf: { title: 'C', scope: 'ncr', start: '2026-10-01', end: '2026-10-02' } })
+  ];
+  const oct = R.reportData(apps, { kind: 'month', ym: '2026-10' }, '2026-12-04');
+  assert.equal(oct.counts.received, 2); assert.equal(oct.counts.granted, 2); assert.equal(oct.money.granted, 1000);
+  assert.equal(oct.counts.reimbursed, 0); assert.equal(oct.counts.filed, 0);
+  assert.equal(oct.days.toGrant, 3, 'average of 5 and 1 days');
+  const nov = R.reportData(apps, { kind: 'month', ym: '2026-11' }, '2026-12-04');
+  assert.deepEqual([nov.counts.received, nov.counts.granted, nov.counts.reimbursed, nov.money.reimbursed, nov.counts.filed], [1, 0, 1, 400, 1]);
+  const ay = R.reportData(apps, { kind: 'ay', ay: '2627' }, '2026-12-04');
+  assert.equal(ay.counts.received, 2, 'only AY 2026-2027 applications');
+  assert.deepEqual(ay.byTerm.map((t) => t.n), [1, 1, 0]);
+  assert.equal(ay.byMonth.length, 12); assert.equal(ay.byMonth[0].key, 'Aug 2026');
+  assert.equal(ay.byMonth.find((m) => m.key === 'Nov 2026').filed, 1);
+  const old = R.reportData(apps, { kind: 'ay', ay: '2526' }, '2026-12-04');
+  assert.equal(old.overdue.length, 1, 'C is past its 15-day deadline'); assert.equal(old.byLocation[0].key, 'NCR (Metro Manila)');
+});
