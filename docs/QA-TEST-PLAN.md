@@ -29,7 +29,7 @@ Run this after every install or update, on the live VM or a test copy, with test
 | B9a | Post-activity report page | Expense button reads **Add an expense**; no Per diem in the list; checklist shows the six documents numbered in order: proof of acceptance or invitation, official receipts or invoices, billing statements, itinerary receipts, peso conversion rate, Student ID |
 | B9b | Untick one document and leave the explanation empty, submit | Refused: asks for the explanation. With an explanation: accepted |
 | B9c | Submit without the Post-Conference Report, or without the graphic | Refused |
-| B9d | Article summary of 299 words, then 501 words | Refused both times; the counter shows how many words to add or remove. 300 to 500: accepted |
+| B9d | Article summary left empty, then 120 words, then 501 words | Empty and 501: refused. 120: accepted; the counter says 300 to 500 is recommended (since 1.0.0-rc.7) |
 | B9e | Article location | Filled in from the application and cannot be edited |
 | B9f | Submit all three uploads | Saved as `<ref>-PAR.pdf`, `<ref>-PCR.pdf`, `<ref>-GRAPHIC.<ext>`; Administrative Assistant notified |
 | B9g | Administrative Assistant returns it for the article only; student fixes the article and resubmits without new files | Accepted; earlier PDFs kept; version 2 |
@@ -83,5 +83,22 @@ Run this after every install or update, on the live VM or a test copy, with test
 | F1 | `sudo systemctl restart app@scgss` | All applications still there |
 | F2 | Run the backup script, restore it into a throwaway database | Counts match |
 
+## G. Changes in 1.0.0-rc.7
+
+| # | Do | Expect |
+| --- | --- | --- |
+| G1 | Open SCGSS signed out | "Site features and pages are enabled based on your user access permissions. Please sign in using your DLSU Google account." |
+| G2 | Application form, last step | The College's Data Privacy Notice in parts (What We Collect, Why We Collect It, …) and two tick boxes: consent, and acknowledging DLSU and CCS on materials |
+| G3 | Any notification email | Ends with "Open the application in CCS Commons > CCS Student Conference Grant Support System:", a link that opens that application after sign-in, and the new RA 10173 note |
+| G4 | Preview a PDF on Windows (Chrome and Edge) | Opens full page with no page sidebar; Close or Esc returns |
+| G5 | Verification screen: Full page. Dean: Read the full summary. Summary of Expenses tab: View full page | Each opens full page; inputs on the verification screen still work |
+| G6 | Application page with a grant | "Grant approved: ₱15,000.00 • Funding Source: … • The Administrative Assistant confirms actual expenses upon submission of receipts for reimbursement." Headings "Breakdown of Projected Expenses" and "Messages and Clarifications" |
+| G7 | Post-activity page | Post-Conference Submission Reminders; Summary of Expenses; 1. Reimbursement Documents; 2. Post-Conference Report; 3. Article Write-up, with the College's descriptions |
+| G8 | Dean dashboard | Where applications are: tiles by phase; picking a tile lists those applications. Grants and reimbursement by degree: a table with totals and the reimbursed share |
+| G9 | Dean opens an application whose summary she approved | Your part lists Grant approved and Summary of Expenses approved with dates, and View the Summary of Expenses / Download PDF |
+| G10 | Dean approves a summary on a Mac (Safari) | "Remember my signature on this browser" stays inside the box |
+| G11 | Summary of Expenses on screen and in the PDF | CCS logo at the top left (once `img/ccs-logo.png` is added), title beside it, no SOE number |
+| G12 | Preview a document as an approver, then open the Approval History | No "Viewed document" entry; the view is in the access log |
+
 ## Automated tests
-`cd server && TEST_DATABASE_URL=postgres://user@127.0.0.1:5432/postgres npm test` needs a PostgreSQL test database. 19 tests (1.0.0-rc.6). They cover sign-in and roles, a whole application to filing, restart persistence, file access, the origin check, roles screen safeguards, signer overlaps, the public file list, the access list CSV, file ownership (a file can be attached only by its uploader, once), and the post-activity report (three uploads, article word limits, missing documents with an explanation, no Per diem, resubmission keeping earlier files, and the RFP email text), and the Dean's approval of the Summary of Expenses (no signature on the grant, approval only by the Dean with a PNG signature, return with remarks, no filing before approval). They do not cover the Google link, the privacy checks D5 and D8 to D10, or the layout.
+`cd server && TEST_DATABASE_URL=postgres://user@127.0.0.1:5432/postgres npm test` needs a PostgreSQL test database. 24 tests (1.0.0-rc.7). They cover sign-in and roles, a whole application to filing, restart persistence, file access, the origin check, roles screen safeguards, signer overlaps, the public file list, the access list CSV, file ownership (a file can be attached only by its uploader, once), and the post-activity report (three uploads, article word limits, missing documents with an explanation, no Per diem, resubmission keeping earlier files, and the RFP email text), and the Dean's approval of the Summary of Expenses (no signature on the grant, approval only by the Dean with a PNG signature, return with remarks, no filing before approval), the upload limit and purge, text limits, rollback after an error, and the rc.7 email link, privacy note and history change. They do not cover the Google link, the privacy checks D5 and D8 to D10, or the layout.

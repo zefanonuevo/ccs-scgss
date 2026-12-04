@@ -49,7 +49,7 @@ function panel(a){
     return '<tr><td>'+esc(l.type)+'</td><td><input class="vo" aria-label="OR or invoice number for '+esc(l.type)+'" value="'+esc(w?w.or:l.or)+'" maxlength="40" style="width:100%"'+dis+'></td><td><input class="vm" aria-label="Merchant name for '+esc(l.type)+'" value="'+esc(w?w.merchant:l.merchant)+'" maxlength="80" style="width:100%"'+dis+'></td>'+
      '<td class="r num">'+money(l.amount)+'</td><td class="r"><input class="va" type="number" min="0" step="0.01" value="'+pre+'" aria-label="Approved amount for '+esc(l.type)+'" style="width:110px;text-align:right"'+dis+'></td>'+
      '<td><input class="vf" type="text" maxlength="80" value="'+esc(w&&w.fund?w.fund:a.grant.fund)+'" placeholder="Funding source" aria-label="Funding source for '+esc(l.type)+'" style="width:100%"'+dis+'></td><td><input class="vw" value="'+esc(w&&w.why||'')+'" aria-label="Remarks for '+esc(l.type)+'" style="width:100%"'+dis+'></td></tr>'}).join('');
-  $('#vpanel').innerHTML='<div class="screen"><div class="screen-bar"><b>'+esc(a.ref)+' · '+esc(a.studentName)+'</b><span class="mono">'+(ro?'Read only':'Role: Administrative Assistant')+'</span></div><div class="screen-body">'+
+  $('#vpanel').innerHTML='<div class="screen"><div class="screen-bar"><b>'+esc(a.ref)+' · '+esc(a.studentName)+'</b><span style="display:flex;gap:8px;align-items:center"><span class="mono">'+(ro?'Read only':'Role: Administrative Assistant')+'</span><button type="button" class="btn sm sec" data-act="vfull">'+($('#vpanel').classList.contains('is-full')?'Exit full page':'Full page')+'</button></span></div><div class="screen-body">'+
    '<div class="kpis"><div class="kpi"><b>₱'+money(a.grant.total)+'</b><span>Total amount of grant approved by the Dean</span></div><div class="kpi"><b>₱'+money(p.claimedTotal)+'</b><span>Listed by the student</span></div><div class="kpi"><b id="vs_appr">₱0</b><span>Approved for reimbursement</span></div><div class="kpi"><b id="vs_left">₱0</b><span>Left of the grant</span></div></div>'+
    '<div class="grid g2" style="margin-top:12px"><dl class="who"><dt>Conference</dt><dd>'+esc(a.conf.title)+'</dd><dt>Program</dt><dd>'+a.program+' · '+esc(a.studentName)+'</dd><dt>Report</dt><dd>Version '+p.cycle+' · submitted '+fmtT(p.submittedAt)+'</dd></dl>'+
    '<div>'+(p.missingNote?'<div class="callout">Student\'s explanation for documents not in the PDF: '+esc(p.missingNote)+'</div>':'')+(v&&p.status==='returned'?'<div class="callout">Returned: '+esc(v.overall)+'</div>':'')+(p.deanReturn&&p.status==='submitted'?'<div class="callout warn"><b>Returned by the Dean</b> ('+esc(p.deanReturn.by)+', '+fmtT(p.deanReturn.at)+'): '+esc(p.deanReturn.note)+'</div>':'')+(legacy?'<div class="callout">Verified before the Dean\'s approval step was added. Send the summary to the Dean to get it approved and signed.</div>':'')+'</div></div>'+
@@ -94,6 +94,8 @@ document.addEventListener('change',e=>{const c=e.target;if(!c.classList)return;
 function vCollect(){return {checks:Object.fromEntries($$('.vk').map(c=>[c.dataset.k,c.checked])),returns:Object.fromEntries($$('.vq').map(c=>[c.dataset.k,c.checked])),remarks:Object.fromEntries($$('.vr').map(i=>[i.dataset.k,i.value])),
   items:$$('.va').map((i,n)=>({approved:i.value,fund:$$('.vf')[n].value,or:$$('.vo')[n].value,merchant:$$('.vm')[n].value,why:$$('.vw')[n].value})),overall:$('#v_overall').value}}
 async function vDo(mode,okMsg){const a=D().apps.find(x=>x.id===VS.sel),r=await E.postReview(u(),a,vCollect(),mode);if(r.err){$('#v_msg').textContent=r.err;toast(r.err);return}toast(okMsg);R.verify()}
+/* the verification panel, full page and back; inputs keep working */
+ACT.vfull=t=>{const p=$('#vpanel'),on=!p.classList.contains('is-full');p.classList.toggle('is-full',on);document.body.classList.toggle('fv-open',on);t.textContent=on?'Exit full page':'Full page';p.scrollTop=0};
 ACT.vverify=()=>vDo('verify','Verified and sent to the Dean for approval. The student was notified.');
 ACT.vreturn=()=>vDo('return','Returned to the student with the requirements to clarify.');
 ACT.vsave=()=>vDo('save','Progress saved.');
@@ -128,7 +130,7 @@ function endorseCells(a){
 function reportHTML(a){
   const p=a.post,v=p.verify,g=a.grant,items=rptItems(a),sg=soeSigner(a),ec=endorseCells(a);
   return '<div class="paper" id="rptPaper">'+
-   '<div class="rp-head"><div><p class="rp-org">De La Salle University · College of Computer Studies</p><h3>Student Conference Grant</h3><p class="rp-sub">Summary of Expenses</p></div><div class="rp-no"><span>No.</span><b class="mono">SOE-'+esc(a.ref)+'</b>'+(a.report?'<span>Filed at FAO '+dShort(a.report.at)+'</span><span>RFP '+esc(a.report.rfp)+'</span>':'')+'</div></div>'+
+   '<div class="rp-head"><div class="rp-brand"><img class="rp-logo" src="img/ccs-logo.png" alt="College of Computer Studies" onerror="this.remove()"><div><p class="rp-org">De La Salle University · College of Computer Studies</p><h3>Student Conference Grant</h3><p class="rp-sub">Summary of Expenses</p></div></div>'+(a.report?'<div class="rp-no"><span>Filed at FAO '+dShort(a.report.at)+'</span><span>RFP '+esc(a.report.rfp)+'</span></div>':'')+'</div>'+
    '<table class="rp"><tr><th>Application Reference<br><span class="muted2">(for CCS use)</span></th><td class="mono">'+esc(a.ref)+'</td><th>Academic Year, Term</th><td>'+C.ayLabel(a.ay).replace('–','-')+', '+a.term.replace('Term','Term ')+'</td></tr>'+
    '<tr><th>Student</th><td>'+esc(a.studentName)+'</td><th>ID Number • Program</th><td>'+esc(a.sid)+' • '+a.program+'</td></tr>'+
    '<tr><th>Thesis Adviser</th><td>'+esc(C.nameOf(a.route.adviser))+'</td><th>Location Category</th><td>'+esc(C.regionLabel(a.conf.scope))+'</td></tr>'+
@@ -149,13 +151,15 @@ C.reportHTML=reportHTML;
 const GREEN=[0.04,0.36,0.27],GREY=[0.93,0.94,0.93];
 async function reportPdf(a){
   const p=a.post,v=p.verify,g=a.grant,items=rptItems(a),sg=soeSigner(a),ec=endorseCells(a),P=C.PDF,doc=new P.Doc(),CW=P.W-2*P.M;
-  const sig=await P.jpegOf(sg.sig,160,52);
-  const center=(t,y,sz,b,rgb)=>doc.text(t,(P.W-P.tw(t,sz,b))/2,y,sz,b,rgb);
-  center('DE LA SALLE UNIVERSITY · COLLEGE OF COMPUTER STUDIES',38,8,true,GREEN);
-  center('Student Conference Grant',52,15,true);
-  center('Summary of Expenses',71,12,false);
-  doc.text('SOE-'+a.ref+(a.report?'  ·  RFP '+a.report.rfp:''),P.W-P.M-P.tw('SOE-'+a.ref+(a.report?'  ·  RFP '+a.report.rfp:''),7.5,false),38,7.5,false,[0.4,0.4,0.4]);
-  doc.y=92;
+  const sig=await P.jpegOf(sg.sig,160,52),logo=await P.jpegOf('img/ccs-logo.png',56,56);
+  /* logo on the left, the title right after it (rc.7); no SOE number, the application reference identifies the form */
+  const tx=logo?P.M+logo.w+12:P.M,top=30;
+  if(logo)doc.image(logo,P.M,top,logo.w,logo.h);
+  doc.text('DE LA SALLE UNIVERSITY · COLLEGE OF COMPUTER STUDIES',tx,top+10,8,true,GREEN);
+  doc.text('Student Conference Grant',tx,top+28,15,true);
+  doc.text('Summary of Expenses',tx,top+46,12,false);
+  if(a.report){const r='Filed at FAO '+dShort(a.report.at)+'  ·  RFP '+a.report.rfp;doc.text(r,P.W-P.M-P.tw(r,7.5,false),top+10,7.5,false,[0.4,0.4,0.4])}
+  doc.y=Math.max(top+(logo?logo.h:0),top+52)+14;
   const T=(t,o)=>Object.assign({t,b:true,fill:GREY},o||{}),c4=[110,152,100,153.3];
   doc.table(c4,[
     [T('Application Reference\n(for CCS use)'),a.ref,T('Academic Year, Term'),C.ayLabel(a.ay)+', '+a.term.replace('Term','Term ')],
@@ -187,6 +191,7 @@ async function reportPdf(a){
 }
 /* the summary can be generated only after the Dean approves it (or, for a report filed before rc.6, once filed) */
 const soeReady=a=>(a.status==='verified'&&!!a.post.summary)||a.status==='completed';
+C.soeReady=soeReady;
 function downloadBlob(name,blob){const x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download=name;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(x.href),2000)}
 ACT.rdl=t=>{const a=D().apps.find(x=>x.id===(t.dataset.id||state.rpt));if(!a||!soeReady(a))return toast('The Summary of Expenses can be downloaded once the Dean approves it.');reportPdf(a).then(b=>{downloadBlob('SOE-'+a.ref+'.pdf',b);toast('Summary of Expenses downloaded.')}).catch(()=>toast('The summary could not be created. Try again.'))};
 ACT.rprint=t=>{const a=D().apps.find(x=>x.id===(t.dataset.id||state.rpt));if(!a||!soeReady(a))return toast('The Summary of Expenses can be printed once the Dean approves it.');
@@ -199,7 +204,7 @@ R.rpt=function(){
   if(!list.length){$('#rptBody').innerHTML=wait+'<div class="callout">No approved summaries yet. The Summary of Expenses can be downloaded or printed once the Administrative Assistant has verified the three post-activity requirements and the Dean has approved and signed the summary.</div>';return}
   const a=D().apps.find(x=>x.id===state.rpt);
   $('#rptBody').innerHTML=wait+'<div class="row" style="max-width:640px"><div class="field"><label for="r_sel">Application</label><select id="r_sel">'+list.map(x=>opt(x.id,x.ref+' · '+x.studentName+' · ₱'+money(x.post.verify.total)+(x.report?' · RFP '+x.report.rfp:''),x.id===a.id)).join('')+'</select></div></div>'+
-   '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><button class="btn" data-act="rdl" data-id="'+a.id+'">Download the Summary of Expenses</button><button class="btn sec" data-act="rprint" data-id="'+a.id+'">Print</button></div>'+
+   '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><button class="btn" data-act="rdl" data-id="'+a.id+'">Download the Summary of Expenses</button><button class="btn sec" data-act="rprint" data-id="'+a.id+'">Print</button><button class="btn sec" data-act="soeview" data-id="'+a.id+'">View full page</button></div>'+
    (a.status==='completed'?'<div class="callout ok">Filed at the '+FAO+' as '+esc(a.report.no)+' on '+fmtT(a.report.at)+' by '+esc(a.report.by)+'. <b>RFP: '+esc(a.report.rfp)+'.</b> The student was emailed to check the status at Window A or B, Finance Office, St. La Salle Hall, in about 5 to 10 business days, and to bring the original receipts or invoices.</div>':
     u().role==='admin'?'<div class="card" style="margin:10px 0"><h4>Mark as filed at the '+FAO+'</h4><p class="muted">After the Summary of Expenses is submitted to the '+FAO+', record the RFP number here. The student is then emailed with the RFP number and where to check the status.</p>'+
       '<div class="row" style="max-width:420px;margin-top:8px"><div class="field"><label for="r_rfp">RFP number</label><input id="r_rfp" maxlength="40" autocomplete="off"></div></div><div class="msg" id="r_msg" style="color:var(--bad);font-size:12px"></div><button class="btn" style="margin-top:8px" data-act="rfile">Mark filed at '+FAO+' and notify the student</button></div>':'<div class="callout">Waiting for the Administrative Assistant to record the RFP.</div>')+reportHTML(a);

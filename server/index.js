@@ -24,7 +24,7 @@ if (!env.DATABASE_URL) { console.error('DATABASE_URL is not set (postgres://app_
   const store = makeStore(open({ url: env.DATABASE_URL }));
   await store.init();
   const gas = createGas({ url: env.GAS_URL, token: env.GAS_TOKEN, filesDir });
-  const engine = await createEngine({ store, gas, filesDir });
+  const engine = await createEngine({ store, gas, filesDir, appUrl: env.APP_URL || ((env.BASE_URL || 'https://ccs.dlsu.edu.ph').replace(/\/$/, '') + '/scgss/') });
   const app = createApp({
     store, engine, gas, me: portalChecker(env.PORTAL_URL || 'http://127.0.0.1:3000'),
     config: { baseUrl: env.BASE_URL || '', filesDir, allowedDomain: env.ALLOWED_DOMAIN || 'dlsu.edu.ph', autoStudents: env.AUTO_STUDENTS !== 'off', trustProxy: Number(env.TRUST_PROXY) || 1 }

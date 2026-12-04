@@ -184,6 +184,8 @@ function createApp({ store, engine, gas, me, config }) {
   });
   app.use('/js', express.static(path.join(cfg.siteRoot, 'js'), { dotfiles: 'deny', index: false, redirect: false, setHeaders: (r) => r.set('Cache-Control', 'no-cache') }));
   app.get('/css/ccs-tokens.css', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(cfg.siteRoot, 'css/ccs-tokens.css')));
+  /* the official CCS logo for the Summary of Expenses; add img/ccs-logo.png (rc.7). Missing file: 404, and the form shows no logo. */
+  app.get('/img/ccs-logo.png', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(cfg.siteRoot, 'img/ccs-logo.png'), (e) => { if (e && !res.headersSent) res.status(404).end(); }));
   app.get('/shared/rules.js', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(cfg.siteRoot, 'shared/rules.js')));
   app.use((req, res) => res.status(404).type('text').send('Not found'));
   app.use((err, req, res, next) => { console.error('[error]', req.method, req.path, err); if (res.headersSent) return next(err); res.status(500).json({ ok: false, error: 'Something went wrong on the server. Nothing was saved.' }); });

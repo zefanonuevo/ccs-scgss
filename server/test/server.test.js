@@ -319,7 +319,7 @@ test('post-activity report: three uploads, article of 300 to 500 words, missing 
   assert.equal((await tryPost({ report: null })).ok, false, 'the Post-Conference Report is required');
   assert.equal((await tryPost({ poster: null })).ok, false, 'the graphic is required');
   assert.equal((await tryPost({ report: k.file })).ok, false, 'one file cannot be two uploads');
-  assert.equal((await tryPost({ article: Object.assign({}, k.article, { summary: words(299) }) })).ok, false, 'under 300 words refused');
+  assert.equal((await tryPost({ article: Object.assign({}, k.article, { summary: '   ' }) })).ok, false, 'an empty summary is refused');
   assert.equal((await tryPost({ article: Object.assign({}, k.article, { summary: words(501) }) })).ok, false, 'over 500 words refused');
   assert.equal((await tryPost({ docs: { accept: true } })).ok, false, 'missing documents need an explanation');
   const ok = await tryPost({ docs: { accept: true, receipts: true }, missingNote: 'The billing statement has not arrived yet.' });
@@ -336,10 +336,10 @@ test('post-activity report: three uploads, article of 300 to 500 words, missing 
   assert.equal((await adm.act('postReview', id, { checks: sixOnly, remarks: {}, items: rows, overall: '' }, 'verify')).ok, false, 'report and article must be checked');
   /* returned for the article only: the student resubmits without new PDFs and the earlier ones are kept */
   assert.equal((await adm.act('postReview', id, { checks: {}, remarks: { article: 'Add an acknowledgment.' }, returns: { article: true }, items: rows, overall: 'Fix the article.' }, 'return')).ok, true);
-  const again = await maria.act('submitPost', id, { items, docs: allDocs, missingNote: '', article: Object.assign({}, k.article, { summary: words(350) }) });
+  const again = await maria.act('submitPost', id, { items, docs: allDocs, missingNote: '', article: Object.assign({}, k.article, { summary: words(120) }) });
   assert.equal(again.ok, true, JSON.stringify(again.result));
   st = await get(); const b = st.apps.find((x) => x.id === id);
-  assert.equal(b.post.reportId, a.post.reportId, 'the earlier report is kept'); assert.equal(b.post.cycle, 2); assert.equal(b.post.article.words, 350);
+  assert.equal(b.post.reportId, a.post.reportId, 'the earlier report is kept'); assert.equal(b.post.cycle, 2); assert.equal(b.post.article.words, 120, 'fewer than 300 words is accepted (rc.7)');
   /* verify, then record the RFP: the student gets the College's email */
   assert.equal((await adm.act('postReview', id, { checks: allChecks(), remarks: {}, items: rows, overall: '' }, 'verify')).ok, true);
   assert.equal((await s.as('elena.navarro@dlsu.edu.ph').act('approveSummary', id, { signature: PNG, confirm: true })).ok, true);
@@ -408,7 +408,7 @@ test('uploads: a person may hold only 15 unattached files, and unattached files 
   const maria = s.as(MARIA); let last;
   for (let i = 0; i < 15; i++) last = await maria.upload('f' + i + '.pdf');
   assert.ok(last && last.id);
-  const up = await fetch(s.base + '/api/files', { method: 'POST', headers: { cookie: 'as=' + MARIA, origin: ORIGIN, 'x-file-name': 'one-too-many.pdf' }, body: PDF });
+  const up = await fetch(s.base + '/api/files', { method: 'POST', headers: { cookie: 'as=' + MARIA, origin: ORIGIN, 'x-file-name': 'one-too-many.pdf', 'content-type': 'application/pdf' }, body: PDF });
   assert.equal(up.status, 429);
   s.engine.db.files[last.id].at = Date.now() - 15 * 864e5;
   assert.equal(await s.engine.purgeUnattached(14), 1);
@@ -436,4 +436,22 @@ test('an action that throws half-way leaves nothing behind', async (t) => {
   s.engine.E.endorse = real;
   assert.equal(s.engine.byId(id).status, 'pending', 'memory was reloaded from the database');
   assert.equal((await s.as(REYES).act('endorse', id, 'ok')).ok, true, 'and the next action saves only its own change');
+});
+
+test('emails link to the application and carry the new privacy note; viewing a document is not in the history', async (t) => {
+  const s = await boot(); t.after(s.close);
+  const maria = s.as(MARIA);
+  const f = await maria.upload('r.pdf');
+  const sub = await maria.act('submit', '', form(f, REYES)); const id = sub.result.appId;
+  const st = (await (await s.as(REYES).get('/api/state')).json()).state;
+  const mail = st.outbox.find((m) => m.to === REYES);
+  assert.ok(mail, 'the adviser is emailed');
+  assert.ok(mail.body.includes('Open the application in CCS Commons > CCS Student Conference Grant Support System:'), mail.body);
+  assert.match(mail.body, /https:\/\/\S+\/scgss\/#app-/, 'a direct link to the application');
+  assert.ok(mail.body.includes('This email contains personal information intended solely for the named recipient under the Data Privacy Act of 2012 (RA 10173).'));
+  assert.ok(mail.body.includes('notify us at computerstudies@dlsu.edu.ph'));
+  await s.as(REYES).act('markViewed', id, f.id);
+  const a = (await (await s.as(REYES).get('/api/state')).json()).state.apps.find((x) => x.id === id);
+  assert.equal(a.history.some((h) => h.action === 'Viewed document'), false, 'not in the Approval History');
+  assert.equal(R.PRIVACY_VERSION, '2026-12-04');
 });

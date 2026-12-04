@@ -24,7 +24,46 @@ Numbering: **Major** (2.0) means how people work changes; **Minor** (1.1) means 
 
 # Versions
 
-## 1.0.0-rc.6 (19 Nov 2026 · Release candidate · current)
+## 1.0.0-rc.7 (4 Dec 2026 · Release candidate · current)
+
+College feedback of 4 Dec 2026, plus the fixes from the review that were committed on 24 Nov without a version.
+
+### Changed (College feedback)
+
+- **Sign-in page:** "Site features and pages are enabled based on your user access permissions. Please sign in using your DLSU Google account."
+- **Data Privacy Notice** replaced with the College's wording, shown in parts (What We Collect, Why We Collect It, Who Can Access It, How It Is Stored & Shared, How Long We Keep It, Your Rights Under RA 10173, Note). Two tick boxes with the College's wording: consent, and acknowledging DLSU, CCS and the degree program on materials. `PRIVACY_VERSION` is `2026-12-04`; each application records the version accepted.
+- **Emails:** every notification ends with "Open the application in CCS Commons > CCS Student Conference Grant Support System:" and a direct link (`<APP_URL>#app-<id>`) that opens the application after sign-in, then the College's RA 10173 note. `APP_URL` defaults to `BASE_URL` + `/scgss/`.
+- **Full-page views:** document previews open full page, asking the browser's PDF viewer to hide its page sidebar (`#navpanes=0`), which showed on Windows. The Summary of Expenses (Dean's review, Summary of Expenses tab, Your part), the post-activity expense box and the verification screen can be viewed full page.
+- **Grant limits confirmed:** International ₱15,000; Metro Manila ₱6,000 (unchanged).
+- **Application page:** "Funding Source" and "Approved by" with bullets; "Grant approved: ₱15,000.00 • Funding Source: … • The Administrative Assistant confirms actual expenses upon submission of receipts for reimbursement."; headings "Breakdown of Projected Expenses" and "Messages and Clarifications".
+- **Post-activity page:** the College's Post-Conference Submission Reminders; "Summary of Expenses" (expense list) with the new description; "1. Reimbursement Documents" with the new instruction and remarks label; "2. Post-Conference Report" ("Upload your complete report as one (1) PDF file."); "3. Article Write-up" with the new description.
+- **Article summary:** fewer than 300 words is accepted; 300 to 500 is shown as recommended; more than 500 is still refused; an empty summary is refused.
+- **Dean dashboard:** *Where applications are* shows a tile per stage, grouped by phase (endorsement and grant approval; report and reimbursement; closed); picking a tile lists those applications. *Grants and reimbursement by degree* is a table: degree and number of grants, granted, reimbursed (Summaries of Expenses the Dean approved) and the share, with totals.
+- **Your part** (approvers' application page) lists each decision with its date; for the Dean, the grant approval and the Summary of Expenses approval, with View the Summary of Expenses and Download PDF once approved. The summary stays a PDF for download and printing.
+- **"Remember my signature on this browser"** stays inside the box in Safari: a text-field style (`width:100%`) was being applied to checkboxes.
+- **Summary of Expenses form:** CCS logo at the top left with the title beside it; the SOE number is removed (the Application Reference identifies it). The logo is read from `img/ccs-logo.png`, which is **not in the repository yet**: add the official file. Without it the form shows the title only.
+- **Approval History:** "Viewed document" is no longer recorded or shown. Every view is still in the access log.
+- Labels on the student side stay "Post-activity report"; only the expense parts are called Summary of Expenses (decided 4 Dec).
+
+### Fixed (review, committed 24 Nov in b784963)
+
+- Google Sheet: values a student typed are neutralised so they cannot run as formulas.
+- Students no longer receive other people's email addresses in their data; the Dean's signature is sent only to staff and the signer.
+- Uploads: at most 15 unattached files per person; the file is written before its record; unattached files are purged after 14 days.
+- The engine reloads from the database if an action fails half-way, and saves only the application that changed.
+- Typed text over 6,000 characters and form fields over 200 characters are refused.
+- Google sync: 60-second timeout; a file is marked sent only after Google accepts it.
+- The theme stylesheet is served from this repository; the GitHub Pages host is removed from the CSP.
+- `TRUST_PROXY` setting for the address in the access log; file stream errors no longer stop the server.
+- Setup installs the `main` branch and runs `npm ci --ignore-scripts`. `DEPLOY.md` has the backup setup, restore test and nightly timer (cd030f3).
+- Test fix: the upload-limit test now sends a content type, so it tests the limit (it failed with 400 before).
+
+### Check after updating
+
+- Add the official CCS logo as `img/ccs-logo.png` in `/srv/apps/scgss/current/img/` (or commit it).
+- Optional: set `APP_URL` in `/etc/apps/scgss.env` if SCGSS is not at `BASE_URL/scgss/`.
+
+## 1.0.0-rc.6 (19 Nov 2026 · Release candidate)
 
 Dean's approval of the Summary of Expenses, requested by the College.
 

@@ -11,7 +11,7 @@ const { PAR_DAYS, ADVISER_ROLES, EXPENSE_TYPES, REQ_POST, REQ_CHECK, ARTICLE_WOR
 const fs = require('node:fs');
 const path = require('node:path');
 
-async function createEngine({ store, gas, filesDir }) {
+async function createEngine({ store, gas, filesDir, appUrl }) {
   const now = () => Date.now();
   const db = await store.loadAll();
   db.sigs = {}; db.drafts = {};
@@ -64,12 +64,16 @@ async function createEngine({ store, gas, filesDir }) {
       gas.post({ action: 'email', to: email, subject: subj, body: mail });
     });
   }
+  /* every email links straight to the application; APP_URL is the SCGSS address, e.g. https://ccs.dlsu.edu.ph/scgss/ */
+  const SITE = String(appUrl || 'https://ccs.dlsu.edu.ph/scgss/').replace(/\/?$/, '/');
+  const linkTo = (a) => SITE + (a && a.id ? '#app-' + a.id : '');
   /* email footer: who and what, no amounts or thesis details (email is stored and forwarded) */
   function summary(a) {
     const c = a.conf || {};
     return '\n\n---\nApplicant: ' + (a.studentName || '-') + (a.program ? ' (' + a.program + ')' : '') + '\nReference: ' + (a.ref || 'draft') +
       '\nEvent: ' + (c.title || '-') + (c.scope ? ', ' + regionLabel(c.scope) : '') + (c.start ? '\nDates: ' + fmtD(c.start) + (c.end && c.end !== c.start ? ' to ' + fmtD(c.end) : '') : '') +
-      '\nStatus: ' + info(a).label + '\nOpen the application in SCGSS to see the full details.\n\nThis message contains personal information meant only for you (Data Privacy Act of 2012). Do not forward it. If it reached you by mistake, delete it and tell computerstudies@dlsu.edu.ph.';
+      '\nStatus: ' + info(a).label + '\n\nOpen the application in CCS Commons > CCS Student Conference Grant Support System:\n' + linkTo(a) +
+      '\n\nThis email contains personal information intended solely for the named recipient under the Data Privacy Act of 2012 (RA 10173). Please do not forward or share it without authorization. If you received this message in error, delete it immediately and notify us at computerstudies@dlsu.edu.ph.';
   }
   const SHEET_COLS = R.makeSheetCols(() => db.files);
   function sync(a, why) {
@@ -179,7 +183,7 @@ E.approveGrant=function(actor,a,o){
   a.grant={total:tot,fund,by:actor.name,byEmail:actor.email,at:now()};
   a.decisions.dean={d:'approved',at:now(),by:actor.name,email:actor.email};a.status='approved';
   hist(a,actor,'Approved grant','Approved ₱'+money(tot)+' · funding source: '+fund+'.'+(o.note?' "'+o.note+'"':''));
-  notify(a.studentEmail,a,'Your grant is approved','Good news: the Dean approved your conference grant of ₱'+money(tot)+' (funding source: '+fund+'). After the conference, submit the post-activity report within '+PAR_DAYS+' days after '+fmtD(a.conf.end)+' (by '+fmtD(dueDate(a))+'): one consolidated PDF of your documents, the Post-Conference Report (PDF), and an article of '+ARTICLE_WORDS[0]+' to '+ARTICLE_WORDS[1]+' words with a poster or social media graphic. You will get reminders by email and in-app.','appr:'+a.id);
+  notify(a.studentEmail,a,'Your grant is approved','Good news: the Dean approved your conference grant of ₱'+money(tot)+' (Funding Source: '+fund+'). After the conference, submit the post-activity report within '+PAR_DAYS+' days after '+fmtD(a.conf.end)+' (by '+fmtD(dueDate(a))+'): one consolidated PDF of your documents, the Post-Conference Report (PDF), and an article of '+ARTICLE_WORDS[0]+' to '+ARTICLE_WORDS[1]+' words with a poster or social media graphic. You will get reminders by email and in-app.','appr:'+a.id);
   notify(adminsOf(),a,'Grant approved','Grant approved for '+a.studentName+': ₱'+money(tot)+' ('+fund+'). You will break it down by receipt at reimbursement. Expect a post-activity report by '+fmtD(dueDate(a))+'.','apprfyi:'+a.id);
   sync(a,'Grant approved');return OK;
 };
@@ -278,7 +282,9 @@ E.submitPost=function(actor,a,d){
   if(title.length>200)return ERR('The conference title is too long.');
   if(!date)return ERR('Enter the conference date for the article.');
   if(date.length>80)return ERR('The conference date is too long.');
-  if(words<ARTICLE_WORDS[0]||words>ARTICLE_WORDS[1])return ERR('The article summary must be '+ARTICLE_WORDS[0]+' to '+ARTICLE_WORDS[1]+' words. It has '+words+'.');
+  /* 300 to 500 words is recommended; fewer is accepted (College request, rc.7), more than 500 is not */
+  if(!words)return ERR('Write the summary of your work and key learnings for the article.');
+  if(words>ARTICLE_WORDS[1])return ERR('The article summary can be up to '+ARTICLE_WORDS[1]+' words. It has '+words+'.');
   if(summary.length>6000)return ERR('The article summary is too long.');
   /* expenses */
   const items=[];
@@ -434,7 +440,8 @@ E.markRead=function(email,id){db.notifs.forEach(n=>{if(n.to===email&&(!id||n.id=
 E.markViewed=function(actor,a,fileId){
   const f=Object.prototype.hasOwnProperty.call(db.files,fileId)?db.files[fileId]:null;if(!f||f.appId!==a.id)return;
   const k=actor.email+':'+fileId+':'+a.cycle+':'+(a.post.cycle||0);if(db.keys['view:'+k])return;db.keys['view:'+k]=1;
-  const m=db.files[fileId];hist(a,actor,'Viewed document',m?m.name:fileId);a.viewed[actor.email]=a.viewed[actor.email]||{};a.viewed[actor.email][fileId]=1;save();
+  /* not written to the Approval History (College request, rc.7): every view is already in the access log */
+  a.viewed[actor.email]=a.viewed[actor.email]||{};a.viewed[actor.email][fileId]=1;save();
 };
 
   /* ---------- registering uploaded files ---------- */
