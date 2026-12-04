@@ -328,7 +328,8 @@ button.kpi:active{transform:scale(.98)}
 .ditem .dmain{min-width:0;flex:1 1 220px}
 .ditem .dname{overflow-wrap:anywhere}
 .ditem .dbtn{display:flex;gap:6px;flex:none}
-@media (max-width:560px){
+/* phones and tablets in portrait: wide tables become labelled cards (two columns of fields on tablets) */
+@media (max-width:900px){
   .stk,.stk tbody,.stk tfoot,.stk tr{display:block;min-width:0!important}
   .stk thead{display:none}
   .stk tr{padding:10px 12px;border-bottom:1px solid var(--line)}
@@ -338,12 +339,43 @@ button.kpi:active{transform:scale(.98)}
   .stk td:first-child,.stk th:first-child{display:block;font-weight:600}
   .stk td[colspan]{display:block}
   .stk td[data-label="Remarks"]:empty{display:none}
-  .stk input,.stk select{max-width:60%;min-width:0}
+  .stk input,.stk select{flex:1 1 0;max-width:62%;min-width:0}
   .stk input[type=checkbox]{max-width:none}
-  .stk td:empty{display:none}
+  .stk td:empty,.stk th:empty{display:none}
+  .stk .pill{white-space:normal;text-align:right}
   /* list cards: reference as the title, actions at the end */
   .lt.stk td:first-child .lnk{font-size:15px}
   .lt.stk td:last-child{justify-content:flex-start;padding-top:8px}
+}
+@media (min-width:561px) and (max-width:900px){
+  .stk tr{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:center}
+  .stk td:first-child,.stk th:first-child,.stk td[colspan],.lt.stk td:last-child{grid-column:1/-1}
+  .stk input,.stk select{max-width:55%}
+}
+/* the same cards when a table sits in a narrow column on a wide screen (container query; Safari 16+, Chrome 105+) */
+.tbl{container-type:inline-size}
+@container (max-width:700px){
+  .stk:not(.nocq),.stk:not(.nocq) tbody,.stk:not(.nocq) tfoot,.stk:not(.nocq) tr{display:block;min-width:0!important}
+  .stk:not(.nocq) thead{display:none}
+  .stk:not(.nocq) tr{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .stk:not(.nocq) tbody tr:last-child{border-bottom:1px solid var(--line)}
+  .stk:not(.nocq) td,.stk:not(.nocq) th{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:3px 0;text-align:left!important;background:none;white-space:normal}
+  .stk:not(.nocq) td[data-label]::before,.stk:not(.nocq) th[data-label]::before{content:attr(data-label);flex:none;color:var(--muted);font-size:12px;font-weight:500;text-transform:none;letter-spacing:0}
+  .stk:not(.nocq) td:first-child,.stk:not(.nocq) th:first-child{display:block;font-weight:600}
+  .stk:not(.nocq) td[colspan]{display:block}
+  .stk:not(.nocq) td[data-label="Remarks"]:empty{display:none}
+  .stk:not(.nocq) input,.stk:not(.nocq) select{max-width:60%;min-width:0}
+  .stk:not(.nocq) input[type=checkbox]{max-width:none}
+  .stk:not(.nocq) td:empty{display:none}
+  .stk:not(.nocq) .pill{white-space:normal;text-align:right}
+  /* list cards: reference as the title, actions at the end */
+  .lt.stk td:first-child .lnk{font-size:15px}
+  .lt.stk td:last-child{justify-content:flex-start;padding-top:8px}
+}
+@container (min-width:480px) and (max-width:700px){
+  .stk:not(.nocq) tr{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:center}
+  .stk:not(.nocq) td:first-child,.stk:not(.nocq) th:first-child,.stk:not(.nocq) td[colspan],.lt.stk td:last-child{grid-column:1/-1}
+  .stk:not(.nocq) input,.stk:not(.nocq) select{max-width:55%}
 }
 .paper table.rp{border-collapse:collapse;border:1px solid #777}
 .paper table.rp td,.paper table.rp th{border:1px solid #777}
@@ -439,6 +471,10 @@ tr.sel td{background:var(--accent-soft)}
 /* Grants and reimbursement by degree: table with a share bar */
 .tbl .fundtbl td,.tbl .fundtbl th{white-space:nowrap;padding-left:8px;padding-right:8px}
 .fundtbl{min-width:0}
+.fundtbl .fn{display:block;font-weight:400}
+.who{align-content:start}
+.tbl .fundtbl td:first-child,.tbl .fundtbl th{white-space:normal}
+@media (max-width:560px){.tbl .fundtbl td,.tbl .fundtbl th{padding-left:5px;padding-right:5px;font-size:12.5px}.fundtbl th{white-space:normal}}
 .share{display:inline-flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}.share-t{display:inline-block;width:48px;height:8px;border-radius:4px;background:var(--surface-2);overflow:hidden}.share-t i{display:block;height:100%;background:var(--accent)}
 .hb{display:grid;grid-template-columns:minmax(110px,150px) 1fr auto;gap:10px;align-items:center;font-size:12.5px}
 .hb-l{min-width:0;display:grid;line-height:1.25}

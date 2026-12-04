@@ -191,7 +191,7 @@ function fundingHTML(apps){
   const share=(r,g)=>(g?Math.round(r/g*100):0)+'%';
   return '<div class="panel"><h3>Grants and reimbursement by degree</h3><p class="muted"><b>Granted</b>: total the Dean approved. <b>Reimbursed</b>: amounts on Summaries of Expenses the Dean has approved so far.</p>'+
     (keys.length?'<div class="tbl"><table class="fundtbl"><thead><tr><th>Degree</th><th class="r">Granted ₱</th><th class="r">Reimbursed ₱</th><th class="r">Share</th></tr></thead><tbody>'+
-      keys.map(k=>{const g=by[k];return '<tr><td><b>'+esc(k)+'</b><small class="muted"> · '+g.n+' grant'+(g.n===1?'':'s')+'</small></td><td class="r num">'+money(g.grant)+'</td><td class="r num">'+money(g.reimb)+'</td><td class="r num">'+share(g.reimb,g.grant)+'</td></tr>'}).join('')+
+      keys.map(k=>{const g=by[k];return '<tr><td><b>'+esc(k)+'</b><small class="muted fn">'+g.n+' grant'+(g.n===1?'':'s')+'</small></td><td class="r num">'+money(g.grant)+'</td><td class="r num">'+money(g.reimb)+'</td><td class="r num">'+share(g.reimb,g.grant)+'</td></tr>'}).join('')+
       '</tbody><tfoot><tr><th>All degrees · '+T.n+'</th><th class="r num">'+money(T.grant)+'</th><th class="r num">'+money(T.reimb)+'</th><th class="r num">'+share(T.reimb,T.grant)+'</th></tr></tfoot></table></div>':'<p class="empty-note">No grants approved in this period yet.</p>')+'</div>';
 }
 function attentionHTML(apps,remind){
@@ -332,7 +332,7 @@ function factsHTML(a){
 }
 function expensesHTML(a){
   const rows=a.expenses.map(x=>'<tr><td>'+esc(x.type)+'</td><td class="r num" data-label="Projected (₱)">'+money(x.amount)+'</td><td class="muted" data-label="Remarks">'+esc(x.remarks)+'</td></tr>').join('');
-  return '<div class="tbl"><table class="stk"><thead><tr><th>Expense</th><th class="r">Projected (₱)</th><th>Remarks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="r num" data-label="Projected (₱)">'+money(C.projected(a))+'</th><th></th></tr></tfoot></table></div>'+
+  return '<div class="tbl"><table class="stk nocq"><thead><tr><th>Expense</th><th class="r">Projected (₱)</th><th>Remarks</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th>Total</th><th class="r num" data-label="Projected (₱)">'+money(C.projected(a))+'</th><th></th></tr></tfoot></table></div>'+
    (a.grant?'<div class="callout ok" style="margin-top:10px"><b>Grant approved: ₱'+m2(a.grant.total)+'</b> • Funding Source: '+esc(a.grant.fund)+' • The Administrative Assistant confirms actual expenses upon submission of receipts for reimbursement.</div>':'');
 }
 function grantFields(a){
@@ -341,7 +341,7 @@ function grantFields(a){
    '<div class="field"><label for="d_fund">Funding source</label><input id="d_fund" type="text" maxlength="80" placeholder="e.g. Dean\'s Office fund"><small>One amount and one funding source for the whole grant. The Administrative Assistant breaks it down by receipt at reimbursement.</small></div></div>';
 }
 function historyHTML(a){
-  return '<div class="tbl"><table><thead><tr><th>When</th><th>By</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.history.filter(h=>h.action!=='Viewed document').reverse().map(h=>'<tr'+(h.cls?' class="denied"':'')+'><td class="mono muted">'+fmtT(h.at)+'</td><td>'+esc(h.by)+(h.role!=='system'?'<div class="muted">'+esc(ROLE_NAME[h.role]||h.role)+'</div>':'')+'</td><td><b>'+esc(h.action)+'</b></td><td>'+esc(h.note)+'</td></tr>').join('')+'</tbody></table></div>';
+  return '<div class="tbl"><table class="stk"><thead><tr><th>When</th><th>By</th><th>Action</th><th>Details</th></tr></thead><tbody>'+a.history.filter(h=>h.action!=='Viewed document').reverse().map(h=>'<tr'+(h.cls?' class="denied"':'')+'><td class="mono muted">'+fmtT(h.at)+'</td><td>'+esc(h.by)+(h.role!=='system'?'<div class="muted">'+esc(ROLE_NAME[h.role]||h.role)+'</div>':'')+'</td><td><b>'+esc(h.action)+'</b></td><td>'+esc(h.note)+'</td></tr>').join('')+'</tbody></table></div>';
 }
 C.historyHTML=historyHTML;
 function whoLabel(a,e){return e===a.studentEmail?a.studentName+' (Student)':C.acct(e)?C.acct(e).name+' ('+C.acct(e).label+')':e}
