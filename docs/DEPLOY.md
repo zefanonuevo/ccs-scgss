@@ -59,7 +59,7 @@ curl http://<apps-vm-private-ip>:3001/healthz        # prints ok
 ```
 sudo -u app_scgss bash -c 'set -a; . /etc/apps/scgss.env; node /srv/apps/scgss/current/server/users.js import /tmp/scgss-access.csv'
 ```
-One role per person: if someone is on the list more than once, the highest role wins (Dean, Associate Dean, Department Chair, Administrative Assistant, Thesis Adviser). A Chair can still be chosen as a Thesis Adviser. Names are made from the email; fix them on the **Roles** tab. Re-running the import is safe.
+One role per person: if someone is on the list more than once, the highest role wins (Dean, Associate Dean, Department Chair, Administrative Assistant, Adviser). A Chair can still be chosen as an Adviser. Names are made from the email; fix them on the **Roles** tab. Re-running the import is safe.
 - **Students** with an email like `juan_dela_cruz@dlsu.edu.ph` (underscores, no dot) are added as Students on their first sign-in (`AUTO_STUDENTS=on`). Switch one off on the Roles tab and they stay off.
 - **Staff** with an email like `maria.delacruz@dlsu.edu.ph` (a dot) must be on the list, or they get 403.
 - **Degrees and chairs:** 10 degrees (BSCS-CSE, BSCS-NIS, BSCS-ST, BSDS, BSINFSC, BSIS, BSIET-AD, BSIET-GD, BSIT, BSMSCS) belong to three departments: DCT (BSCS-CSE, BSCS-NIS), DST (BSCS-ST, BSDS, BSIET-AD, BSIET-GD, BSMSCS), DIT (BSINFSC, BSIS, BSIT). An application goes to the chair of its degree's department. The table is in `shared/rules.js`.
@@ -143,7 +143,7 @@ Do the steps in this order. Steps 1 to 3 are on the apps VM `ccs-web-scgss`; ste
    - `curl -sI https://ccs.dlsu.edu.ph/scgss/ | grep -i '^location'` gives `/student-grants/`.
    - In a browser, an old email link `…/scgss/#app-…` opens the application at the new address.
 6. **CCS Commons tile:** change the tile's link on the CCS portal to `https://ccs.dlsu.edu.ph/student-grants/` and its name to **CCS Student Grant Support**.
-7. **Google Sheet headers:** before the next application changes, rename these header cells in the Applications sheet so new values land in the same columns: `Conference` → `Activity`, `Event type` → `Type of activity`, `Event location` → `Activity location`, `Article: conference title` → `Article: activity title`, `Article: conference date` → `Article: activity date`, `Article: conference location` → `Article: activity location`. (A header that is not renamed is added again as a new column at the end.)
+7. **Google Sheet headers:** before the next application changes, rename these header cells in the Applications sheet so new values land in the same columns: `Thesis Adviser` → `Adviser`, `Conference` → `Activity`, `Event type` → `Type of activity`, `Event location` → `Activity location`, `Article: conference title` → `Article: activity title`, `Article: conference date` → `Article: activity date`, `Article: conference location` → `Article: activity location`. (A header that is not renamed is added again as a new column at the end.)
 8. **Apps Script:** paste the new `google/Code.gs` (the email sender name is now "CCS Student Grant Support") and deploy a new version.
 
 **Going back:** restore `app-scgss.conf.bak-rc8` and reload Apache, then check out the previous commit as in Updating.

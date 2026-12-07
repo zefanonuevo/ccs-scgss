@@ -2,7 +2,7 @@
 
 Run this after every install or update, on the live VM or a test copy, with test accounts only. Record pass or fail and the date. A failed line blocks go-live.
 
-**You need:** two student accounts, one Thesis Adviser, the Chair of that student's department, the Associate Dean, the Dean, the Administrative Assistant and the System Administrator. Three small PDFs, one PNG or JPG graphic, a text of about 350 words, and one text file renamed to `fake.pdf`.
+**You need:** two student accounts, one Adviser, the Chair of that student's department, the Associate Dean, the Dean, the Administrative Assistant and the System Administrator. Three small PDFs, one PNG or JPG graphic, a text of about 350 words, and one text file renamed to `fake.pdf`.
 
 ## A. Install and access
 | # | Step | Expected |
@@ -112,7 +112,7 @@ Run this after every install or update, on the live VM or a test copy, with test
 | H6 | Phone, and iPad portrait as Administrative Assistant | A **Go to** menu with the grouped pages instead of the tab strip; choosing one opens it |
 | H7 | Phone and iPad: dashboard list, application history, post-activity expenses, verification | Labelled cards; nothing scrolls sideways except Tracking, Sheet, Roles and the printed form |
 | H8 | As a student, submit with a term or academic year changed to HTML (browser tools) | Refused: "Select the term from the list." |
-| H9 | Dean returns an application; student resubmits with a different Thesis Adviser | The application starts again from the new Thesis Adviser; earlier decisions cleared in the history |
+| H9 | Dean returns an application; student resubmits with a different Adviser | The application starts again from the new Adviser; earlier decisions cleared in the history |
 | H10 | Send 11 messages within an hour on one application | The 11th is refused with a "wait a while" message |
 | H11 | `curl -sI https://ccs.dlsu.edu.ph/student-grants/` | Content-Security-Policy includes `form-action 'self'` and `base-uri 'none'` |
 
@@ -129,6 +129,7 @@ Run this after every install or update, on the live VM or a test copy, with test
 | I7 | Send a message to an approver; approver opens the dashboard, then reloads | Banner "New message … Shown once; no reply needed" the first time; gone after; notice marked read |
 | I8 | Download the Summary of Expenses | PDF titled "Student Grant Support Summary of Expenses", with Type of Activity |
 | I9 | Any notification email | Ends with the link to the application and "CCS Student Grant Support: https://ccs.dlsu.edu.ph/student-grants/" |
+| I11 | Application form, application page, Summary of Expenses, emails | "Adviser", not "Thesis Adviser" (the privacy notice keeps its wording) |
 | I10 | Google Sheet after the next change | Values in the renamed columns (Activity, Type of activity, Activity location); no new duplicate columns |
 
 ## Automated tests

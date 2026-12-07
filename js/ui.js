@@ -143,7 +143,7 @@ function periodBar(){
   return '<div class="toolbar" role="group" aria-label="Period"><div class="field"><label for="dp_ay">Academic year</label><select id="dp_ay"><option value="">All academic years</option>'+C.AYS.map(v=>opt(v,ayLabel(v),dashP.ay===v)).join('')+'</select></div>'+
    '<div class="field"><label for="dp_term">Term</label><select id="dp_term"><option value="">All terms</option>'+C.TERMS.map(v=>opt(v,v.replace('Term','Term '),dashP.term===v)).join('')+'</select></div></div>';
 }
-/* an approver may hold more than one signing step on an application (for example a Chair who is also the Thesis Adviser), so buckets follow the person, not the role */
+/* an approver may hold more than one signing step on an application (for example a Chair who is also the Adviser), so buckets follow the person, not the role */
 function approverBuckets(email,apps){
   const mine=apps.filter(a=>CHAIN.some(k=>a.route[k]===email));
   return {assigned:mine,pending:mine.filter(a=>a.status==='pending'&&a.route[CHAIN[a.stage]]===email||a.status==='approved'&&a.post.status==='dean'&&a.route.dean===email),
@@ -178,7 +178,7 @@ const peso=n=>'₱'+money(n);
 const reimbOf=a=>a.post&&a.post.verify&&!a.post.verify.draft&&a.post.verify.total!=null&&(a.post.summary||a.status==='completed')?a.post.verify.total:0;
 /* stages in the order an application moves; the third value marks returned (warn), done or bad */
 const STAGES=[
-  ['Thesis Adviser',a=>a.status==='pending'&&a.stage===0],['Department Chair',a=>a.status==='pending'&&a.stage===1],['Associate Dean',a=>a.status==='pending'&&a.stage===2],['Dean',a=>a.status==='pending'&&a.stage===3],
+  ['Adviser',a=>a.status==='pending'&&a.stage===0],['Department Chair',a=>a.status==='pending'&&a.stage===1],['Associate Dean',a=>a.status==='pending'&&a.stage===2],['Dean',a=>a.status==='pending'&&a.stage===3],
   ['Returned to the student',a=>a.status==='returned','warn'],
   ['Report due',a=>a.status==='approved'&&a.post.status==='none'],['Report returned',a=>a.status==='approved'&&a.post.status==='returned','warn'],
   ['Report to verify',a=>a.status==='approved'&&a.post.status==='submitted'],['Summary with the Dean',a=>a.status==='approved'&&a.post.status==='dean'],['RFP to record',a=>a.status==='verified'],
@@ -337,7 +337,7 @@ ACT.sigsaved=()=>{const s=D().sigs[u().email],cv=$('#sigpad');if(!s)return toast
 /* ---------- application page ---------- */
 function factsHTML(a){
   const p=(l,v)=>'<dt>'+l+'</dt><dd>'+(v==null||v===''?'<span class="muted">–</span>':esc(v))+'</dd>';
-  return '<dl class="who">'+p('Student',a.studentName+' · ID '+a.sid+' · '+a.program+' · year '+a.year)+p('Thesis Adviser',C.nameOf(a.route.adviser))+p('Department Chair',C.nameOf(a.route.chair)+' ('+a.program+')')+p('Associate Dean',C.nameOf(a.route.assoc))+p(a.route.dean!==D().settings.dean?'Approver (for the Dean)':'Dean',C.nameOf(a.route.dean))+
+  return '<dl class="who">'+p('Student',a.studentName+' · ID '+a.sid+' · '+a.program+' · year '+a.year)+p('Adviser',C.nameOf(a.route.adviser))+p('Department Chair',C.nameOf(a.route.chair)+' ('+a.program+')')+p('Associate Dean',C.nameOf(a.route.assoc))+p(a.route.dean!==D().settings.dean?'Approver (for the Dean)':'Dean',C.nameOf(a.route.dean))+
    p('Activity',a.conf.title)+p('Dates · venue',fmtD(a.conf.start)+' to '+fmtD(a.conf.end)+' · '+a.conf.venue)+p('Organizer · type',a.conf.org+' · '+a.conf.etype)+p('Activity location',C.regionLabel(a.conf.scope)+' (grant limit ₱'+money(C.CAP[a.conf.scope])+')')+
    (a.paper&&a.paper.title?p('Paper',a.paper.title+' · '+a.paper.ptype+' · '+a.paper.cls)+p('Indexed in',a.paper.index)+p('Co-authors',[a.paper.coF&&'Faculty: '+a.paper.coF,a.paper.coS&&'Student: '+a.paper.coS].filter(Boolean).join(' · ')):'')+
    p('Privacy consent',a.privacy?'Accepted '+fmtT(a.privacy.at):'')+p('Grant',a.grant?'₱'+m2(a.grant.total)+' • Funding Source: '+a.grant.fund+' • Approved by '+a.grant.by:'Not yet approved')+'</dl>';
@@ -560,7 +560,7 @@ function formHTML(){
    '<div class="field"><label for="f_sid">Student ID number</label><input id="f_sid" inputmode="numeric"><div class="msg"></div></div>'+
    '<div class="field"><label for="f_prog">Degree program</label><select id="f_prog"><option value="">Select</option>'+C.PROGRAMS.map(p=>opt(p[0],p[0]+' · '+p[1],p[0]===u().program)).join('')+'</select><small>Decides your Department Chair.</small><div class="msg"></div></div>'+
    '<div class="field"><label for="f_year">Year level</label><select id="f_year"><option value="">Select</option>'+[1,2,3,4,5].map(n=>opt(n,n)).join('')+'</select><div class="msg"></div></div>'+
-   '<div class="field"><label for="f_adv">Thesis Adviser</label><select id="f_adv"><option value="">Select</option>'+adv.map(a=>opt(a.email,a.name+(a.role==='adviser'?'':' · '+a.label))).join('')+'</select><small>Your adviser is the first endorser. If your adviser is also your Chair or Associate Dean, they endorse once and the repeated step is skipped. If the Dean is your adviser, the alternate approver signs the grant.</small><div class="msg"></div></div></div>'+
+   '<div class="field"><label for="f_adv">Adviser</label><select id="f_adv"><option value="">Select</option>'+adv.map(a=>opt(a.email,a.name+(a.role==='adviser'?'':' · '+a.label))).join('')+'</select><small>Your adviser is the first endorser. If your adviser is also your Chair or Associate Dean, they endorse once and the repeated step is skipped. If the Dean is your adviser, the alternate approver signs the grant.</small><div class="msg"></div></div></div>'+
    '<h3 style="margin-top:18px">Activity Details</h3><div class="row" style="margin-top:10px">'+
    '<div class="field"><label for="f_conf">Activity title</label><input id="f_conf"><div class="msg"></div></div>'+
    '<div class="field"><label for="f_start">Start date</label><input id="f_start" type="date"><div class="msg"></div></div>'+
@@ -589,7 +589,7 @@ function formHTML(){
    '<h4 style="margin-top:14px">Data Privacy Notice</h4><div class="privacy">'+C.PRIVACY_PARTS.map(p=>'<p>'+(p[0]?'<b>'+esc(p[0])+':</b> ':'')+esc(p[1])+'</p>').join('')+'</div>'+
    '<label class="chk" style="margin-top:8px"><input type="checkbox" id="f_privacy"><span>'+esc(C.PRIVACY_CONSENT)+'</span></label><div class="msg" id="m_f_privacy" style="color:var(--bad);font-size:12px"></div>'+
    '<label class="chk" style="margin-top:8px"><input type="checkbox" id="f_brand"><span>'+esc(C.BRAND_AGREEMENT)+'</span></label><div class="msg" id="m_f_brand" style="color:var(--bad);font-size:12px"></div>'+
-   '<div class="callout info" style="margin-top:12px">After you submit, routing is automatic: Thesis Adviser, then Department Chair, then Associate Dean, then Dean. You can reply to remarks and upload documents on the application page. Every version stays on record.</div></div>'+
+   '<div class="callout info" style="margin-top:12px">After you submit, routing is automatic: Adviser, then Department Chair, then Associate Dean, then Dean. You can reply to remarks and upload documents on the application page. Every version stays on record.</div></div>'+
   '<div id="formErr" class="callout bad" hidden style="margin-top:12px"></div>'+
   '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;justify-content:space-between"><div style="display:flex;gap:8px"><button type="button" class="btn sec" id="fBack">Back</button><button type="button" class="btn sec" id="fDraft" data-act="fdraft">Save draft</button></div>'+
   '<div style="display:flex;gap:8px"><button type="button" class="btn" id="fNext" data-act="fnext">Next</button></div></div></form>';
@@ -647,7 +647,7 @@ function fShow(){
 }
 function buildReview(){
   const f=readForm(),pr=C.PROGRAMS.filter(p=>p[0]===f.prog)[0];
-  const rows=[['Period',ayLabel(f.ay||'2627')+' · '+f.term.replace('Term','Term ')],['Student',(C.tidyName(f.name)||f.name||u().name)+' · ID '+f.sid+' · '+(pr?pr[0]:'')+' · year '+f.year],['Thesis Adviser',C.nameOf(f.adv)||'–'],['Department Chair (from your program)',C.nameOf(D().settings.chairs[f.prog])||'–'],['Associate Dean (set once)',C.nameOf(D().settings.assoc)],['Dean',C.nameOf(D().settings.dean)],
+  const rows=[['Period',ayLabel(f.ay||'2627')+' · '+f.term.replace('Term','Term ')],['Student',(C.tidyName(f.name)||f.name||u().name)+' · ID '+f.sid+' · '+(pr?pr[0]:'')+' · year '+f.year],['Adviser',C.nameOf(f.adv)||'–'],['Department Chair (from your program)',C.nameOf(D().settings.chairs[f.prog])||'–'],['Associate Dean (set once)',C.nameOf(D().settings.assoc)],['Dean',C.nameOf(D().settings.dean)],
     ['Activity',f.conf+' · '+fmtD(f.start)+' to '+fmtD(f.end)+' · '+f.venue],['Organizer · type',f.org+' · '+f.etype],['Activity location',C.regionLabel(f.scope)],...(C.isConf(f.etype)?[['Paper',f.title+' ('+f.ptype+', '+f.cls+', '+f.index+')']]:[]),['Projected total','₱'+money(C.total(f.exp.map(x=>({v:x.amount})),'v'))],['Attachment',f.file?f.file.orig:'none']];
   $('#review').innerHTML=rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>').join('');
   const adv=C.advisories(u().email,f.ay,FS.appId);
@@ -690,7 +690,7 @@ ACT.fnext=async function(){
   if(res.err){const box=$('#formErr');box.className='callout bad';box.hidden=false;box.textContent=res.err;return}
   const a=res.app||D().apps.find(x=>x.id===FS.appId);
   C.api.clearDraft();
-  FS.done='<div class="screen"><div class="screen-bar"><b>'+(FS.mode==='edit'?'Resubmitted':'Submitted')+'</b><span class="mono">'+esc(a.ref)+'</span></div><div class="screen-body"><div class="callout ok"><b>'+(FS.mode==='edit'?'Resubmitted':'Submitted')+' as '+esc(a.ref)+'.</b> '+(FS.mode==='edit'?'The file went back to the '+CH[CHAIN[a.stage]].label+'.':'Your Thesis Adviser, '+esc(C.nameOf(a.route.adviser))+', was notified by email and in-app.')+' Your PDF was saved as <span class="mono">'+esc(D().files[a.attach.fileId].name)+'</span>.</div>'+stepsHTML(a)+
+  FS.done='<div class="screen"><div class="screen-bar"><b>'+(FS.mode==='edit'?'Resubmitted':'Submitted')+'</b><span class="mono">'+esc(a.ref)+'</span></div><div class="screen-body"><div class="callout ok"><b>'+(FS.mode==='edit'?'Resubmitted':'Submitted')+' as '+esc(a.ref)+'.</b> '+(FS.mode==='edit'?'The file went back to the '+CH[CHAIN[a.stage]].label+'.':'Your Adviser, '+esc(C.nameOf(a.route.adviser))+', was notified by email and in-app.')+' Your PDF was saved as <span class="mono">'+esc(D().files[a.attach.fileId].name)+'</span>.</div>'+stepsHTML(a)+
     '<p class="muted">Routing continues automatically after each decision. You will be notified at every step.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" data-open="'+a.id+'">Open the application</button><button class="btn sec" data-act="fnew">Start another</button><button class="btn sec" data-go="dash">Go to dashboard</button></div></div></div>';
   FS.mode='new';FS.appId=null;FS.file=null;R.form();
 };

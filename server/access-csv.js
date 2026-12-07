@@ -1,8 +1,8 @@
 'use strict';
 /* Reads the access list CSV: "Role,email[,department]" per line (no header). One role per person: if a person is listed more than once,
-   the highest role wins (Dean, Associate Dean, Department Chair, Administrative Assistant, Thesis Adviser). Chairs need a department
-   (DCT, DST or DIT) in the third column. A Chair can still be chosen as a Thesis Adviser. Names are made from the email and can be edited later. */
-const MAP = { 'dean': 'dean', 'associate dean': 'assoc', 'department chair': 'chair', 'administrative assistant': 'admin', 'thesis adviser': 'adviser', 'system administrator': 'sysadmin' };
+   the highest role wins (Dean, Associate Dean, Department Chair, Administrative Assistant, Adviser; "Thesis Adviser" is still accepted). Chairs need a department
+   (DCT, DST or DIT) in the third column. A Chair can still be chosen as an Adviser. Names are made from the email and can be edited later. */
+const MAP = { 'dean': 'dean', 'associate dean': 'assoc', 'department chair': 'chair', 'administrative assistant': 'admin', 'adviser': 'adviser', 'thesis adviser': 'adviser', 'system administrator': 'sysadmin' };
 const RANK = ['sysadmin', 'dean', 'assoc', 'chair', 'admin', 'adviser'];
 const niceName = (email) => email.split('@')[0].split('.').map((w) => w.split('-').map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join('-')).join(' ');
 

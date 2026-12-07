@@ -104,7 +104,7 @@ ACT.vsave=()=>vDo('save','Progress saved.');
 /* ---------- Student Grant Support Summary of Expenses ---------- */
 const FAO='FAO';
 const dShort=ts=>fmtD(fmtT(ts).slice(0,10));
-/* an endorser appears with the date they endorsed. If the same person already endorsed as the Thesis Adviser, the repeated step shows that date and says so. */
+/* an endorser appears with the date they endorsed. If the same person already endorsed as the Adviser, the repeated step shows that date and says so. */
 function signInfo(a,r){
   const d=a.decisions[r];if(!d)return '';
   if(d.d==='skipped'&&d.inPlace)return 'Not required: approves the grant in the Dean\'s place';
@@ -134,7 +134,7 @@ function reportHTML(a){
    '<div class="rp-head"><div class="rp-brand"><img class="rp-logo" src="img/ccs-logo.png" alt="College of Computer Studies"><div><p class="rp-org">De La Salle University · College of Computer Studies</p><h3>Student Grant Support Summary of Expenses</h3></div></div>'+(a.report?'<div class="rp-no"><span>Filed at FAO '+dShort(a.report.at)+'</span><span>RFP '+esc(a.report.rfp)+'</span></div>':'')+'</div>'+
    '<table class="rp"><tr><th>Application Reference<br><span class="muted2">(for CCS use)</span></th><td class="mono">'+esc(a.ref)+'</td><th>Academic Year, Term</th><td>'+esc(C.ayLabel(a.ay).replace('–','-')+', '+a.term.replace('Term','Term '))+'</td></tr>'+
    '<tr><th>Student</th><td>'+esc(a.studentName)+'</td><th>ID Number • Program</th><td>'+esc(a.sid)+' • '+a.program+'</td></tr>'+
-   '<tr><th>Thesis Adviser</th><td>'+esc(C.nameOf(a.route.adviser))+'</td><th>Location Category</th><td>'+esc(C.regionLabel(a.conf.scope))+'</td></tr>'+
+   '<tr><th>Adviser</th><td>'+esc(C.nameOf(a.route.adviser))+'</td><th>Location Category</th><td>'+esc(C.regionLabel(a.conf.scope))+'</td></tr>'+
    '<tr><th>Activity Title</th><td>'+esc(a.conf.title)+'</td><th>Organizer</th><td>'+esc(a.conf.org)+'</td></tr>'+
    '<tr><th>Dates</th><td>'+esc(fmtD(a.conf.start)+' to '+fmtD(a.conf.end))+'</td><th>Venue</th><td>'+esc(a.conf.venue)+'</td></tr>'+
    (a.paper&&a.paper.title?'<tr><th>Paper</th><td colspan="3">'+esc(a.paper.title)+' ('+esc(a.paper.ptype)+', '+esc(a.paper.index)+')</td></tr>':'')+'<tr><th>Type of Activity</th><td colspan="3">'+esc(a.conf.etype)+'</td></tr></table>'+
@@ -164,7 +164,7 @@ async function reportPdf(a){
   doc.table(c4,[
     [T('Application Reference\n(for CCS use)'),a.ref,T('Academic Year, Term'),C.ayLabel(a.ay)+', '+a.term.replace('Term','Term ')],
     [T('Student'),a.studentName,T('ID Number • Program'),a.sid+' • '+a.program],
-    [T('Thesis Adviser'),C.nameOf(a.route.adviser),T('Location Category'),C.regionLabel(a.conf.scope)],
+    [T('Adviser'),C.nameOf(a.route.adviser),T('Location Category'),C.regionLabel(a.conf.scope)],
     [T('Activity Title'),a.conf.title,T('Organizer'),a.conf.org],
     [T('Dates'),fmtD(a.conf.start)+' to '+fmtD(a.conf.end),T('Venue'),a.conf.venue],
     ...(a.paper&&a.paper.title?[[T('Paper'),{t:a.paper.title+' ('+a.paper.ptype+', '+a.paper.index+')',span:3}]]:[]),
@@ -344,7 +344,7 @@ function drawUsers(){
   $$('#u_bar button').forEach(b=>b.disabled=!n);
   const all=$('#u_all'),sel=list.filter(x=>x.email!==me);all.checked=sel.length>0&&sel.every(x=>PF.sel.has(x.email));all.disabled=!sel.length;
 }
-function modeNote(){const m=$('#u_mode');if(!m)return;$('#u_modenote').textContent={merge:'People already listed keep their name; their role and department are updated. Nobody is deleted.',sync:'Use this to replace the staff list with the file. Only staff roles (Thesis Adviser, Chair, Associate Dean, Dean, Administrative Assistant) not in the file are deleted. Students and System Administrators are never deleted this way.',remove:'The file can be any list with one email per line (or the same Role,email file). Those people are deleted. Emails that are not on the list are ignored.'}[m.value]}
+function modeNote(){const m=$('#u_mode');if(!m)return;$('#u_modenote').textContent={merge:'People already listed keep their name; their role and department are updated. Nobody is deleted.',sync:'Use this to replace the staff list with the file. Only staff roles (Adviser, Chair, Associate Dean, Dean, Administrative Assistant) not in the file are deleted. Students and System Administrators are never deleted this way.',remove:'The file can be any list with one email per line (or the same Role,email file). Those people are deleted. Emails that are not on the list are ignored.'}[m.value]}
 document.addEventListener('input',e=>{if(e.target.id==='u_q'){PF.q=e.target.value;drawUsers()}});
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -412,7 +412,7 @@ R.settings=async function(){
    '<div class="msg" id="u_msg" role="alert" style="color:var(--bad);font-size:12px;margin-top:6px"></div><button class="btn" style="margin-top:8px" data-act="userset">Save</button></div>'+
    '<div class="card"><h3>Recent Changes</h3><div class="log" style="max-height:260px">'+(audit.map(a=>'<div><span><b>'+esc(a.event)+'</b> · '+esc(a.email||'')+' '+esc(a.detail)+'</span><span class="mono muted">'+esc(a.ts.slice(0,16).replace("T"," "))+'</span></div>').join('')||'<div class="muted">Nothing yet.</div>')+'</div></div></div>'+
    '<div class="card" style="margin-top:12px"><h3>Import or Remove with a CSV File</h3>'+
-   '<p class="muted">One line per person: <span class="mono">Role,email</span>, and for a Department Chair <span class="mono">Role,email,department</span> (DCT, DST or DIT). Roles: Dean, Associate Dean, Department Chair, Administrative Assistant, Thesis Adviser, System Administrator. Nothing changes until you have seen the preview and pressed Apply.</p>'+
+   '<p class="muted">One line per person: <span class="mono">Role,email</span>, and for a Department Chair <span class="mono">Role,email,department</span> (DCT, DST or DIT). Roles: Dean, Associate Dean, Department Chair, Administrative Assistant, Adviser, System Administrator. Nothing changes until you have seen the preview and pressed Apply.</p>'+
    '<div class="row" style="margin-top:8px"><div class="field"><label for="u_file">CSV file</label><input type="file" id="u_file" accept=".csv,.txt,text/csv,text/plain"></div>'+
    '<div class="field"><label for="u_mode">What should it do?</label><select id="u_mode"><option value="merge">Add new people and update roles</option><option value="sync">Same, and delete staff who are not in the file</option><option value="remove">Delete everyone whose email is in the file</option></select></div></div>'+
    '<p class="muted" id="u_modenote" style="margin-top:6px"></p>'+

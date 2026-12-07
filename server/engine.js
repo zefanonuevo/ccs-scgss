@@ -17,7 +17,7 @@ async function createEngine({ store, gas, filesDir, appUrl }) {
   db.sigs = {}; db.drafts = {};
   const syncLog = [];
   R.setDirectory((email) => { const u = store.getUser(email); return u ? decorate(u) : null; });
-  const LABELS = { student: 'Student', adviser: 'Thesis Adviser', chair: 'Department Chair', assoc: 'Associate Dean', dean: 'Dean', admin: 'Administrative Assistant', sysadmin: 'System Administrator' };
+  const LABELS = { student: 'Student', adviser: 'Adviser', chair: 'Department Chair', assoc: 'Associate Dean', dean: 'Dean', admin: 'Administrative Assistant', sysadmin: 'System Administrator' };
   function decorate(u) { return { email: u.email, name: u.name || u.email, role: u.role, program: u.program || '', active: u.active === 1, label: LABELS[u.role] + (u.program ? ', ' + u.program : '') }; }
   const acct = (e) => { const u = store.getUser(e); return u ? decorate(u) : null; };
   const adminsOf = () => store.usersByRole('admin').map((x) => x.email);
@@ -88,7 +88,7 @@ async function createEngine({ store, gas, filesDir, appUrl }) {
 
   function routeFor(prog, adv) {
     const s = signers(), a = acct(adv);
-    if (!a || !a.active || ADVISER_ROLES.indexOf(a.role) < 0) return { err: 'Choose a valid Thesis Adviser.' };
+    if (!a || !a.active || ADVISER_ROLES.indexOf(a.role) < 0) return { err: 'Choose a valid Adviser.' };
     if (!s.chairs[prog]) return { err: 'No Department Chair is set for ' + prog + '. Ask the System Administrator.' };
     if (!s.assoc || !s.dean) return { err: 'The Associate Dean or Dean is not set. Ask the System Administrator.' };
     return { adviser: adv, chair: s.chairs[prog], assoc: s.assoc, dean: adv === s.dean ? s.assoc : s.dean };
@@ -134,8 +134,8 @@ E.submit=function(actor,f){
   applyForm(a,f);
   fm.name=ref+'.pdf';fm.appId=a.id;fm.kind='Application requirements';fm.folder='Applications/'+key;fm.by=nm(a,actor);fm.at=now();fm.version=1;
   db.apps.push(a);
-  hist(a,actor,'Submitted','Reference '+ref+' assigned. Requirements PDF saved as '+fm.name+'. Data privacy notice accepted. Routed to the Thesis Adviser, '+nameOf(route.adviser)+'.'+(route.dean!==signers().dean?' The Dean is the Thesis Adviser, so the Associate Dean, '+nameOf(route.dean)+', will approve the grant in the Dean\'s place.':''));
-  notify(actor.email,a,'Application submitted','Your application was received as '+ref+'. It is now with your Thesis Adviser, '+nameOf(route.adviser)+'. You can follow it on your dashboard.','sub:'+a.id);
+  hist(a,actor,'Submitted','Reference '+ref+' assigned. Requirements PDF saved as '+fm.name+'. Data privacy notice accepted. Routed to the Adviser, '+nameOf(route.adviser)+'.'+(route.dean!==signers().dean?' The Dean is the Adviser, so the Associate Dean, '+nameOf(route.dean)+', will approve the grant in the Dean\'s place.':''));
+  notify(actor.email,a,'Application submitted','Your application was received as '+ref+'. It is now with your Adviser, '+nameOf(route.adviser)+'. You can follow it on your dashboard.','sub:'+a.id);
   lineReq(a,'adviser');
   sync(a,'Application submitted');
   return {ok:true,app:a};
@@ -262,15 +262,15 @@ E.resubmit=function(actor,a,f,reply,fileIds){
     const adv=a.route.adviser,oldProg=a.program;
     applyForm(a,f);
     if(JSON.stringify([a.conf,a.paper,a.expenses.map(x=>x.amount+x.remarks),a.program,a.year,a.sid,a.studentName])!==was)changed.push('form details');
-    if(f.adv!==adv||oldProg!==f.prog){const r=routeFor(f.prog,f.adv);if(r.err)return r;rerouted=JSON.stringify(r)!==JSON.stringify(a.route);a.route=r;if(f.adv!==adv)changed.push('thesis adviser');if(oldProg!==f.prog)changed.push('degree program (Department Chair re-set)')}
+    if(f.adv!==adv||oldProg!==f.prog){const r=routeFor(f.prog,f.adv);if(r.err)return r;rerouted=JSON.stringify(r)!==JSON.stringify(a.route);a.route=r;if(f.adv!==adv)changed.push('adviser');if(oldProg!==f.prog)changed.push('degree program (Department Chair re-set)')}
     if(f.file&&f.file.id!==a.attach.fileId){const old=db.files[a.attach.fileId],fm=db.files[f.file.id];a.attach.version++;a.attach.fileId=f.file.id;
       fm.name=a.ref+'-v'+a.attach.version+'.pdf';fm.appId=a.id;fm.kind='Application requirements (v'+a.attach.version+')';fm.folder='Applications/'+a.key;fm.by=actor.name;fm.at=now();fm.version=a.attach.version;if(old)old.superseded=true;changed.push('requirements PDF (v'+a.attach.version+')')}
   }
   const ids=saveClar(a,actor,fileIds);
   if(reply||ids.length)a.comments.push({id:'c'+(++db.seq),at:now(),by:nm(a,actor),role:'student',email:actor.email,text:reply,files:ids,to:[a.route[a.returned.role]]});
-  /* a new adviser or degree program changes who signs: the application starts again from the Thesis Adviser and earlier decisions are cleared,
+  /* a new adviser or degree program changes who signs: the application starts again from the Adviser and earlier decisions are cleared,
      so no one can be skipped by re-routing (security review, 4 Dec 2026) */
-  if(rerouted){a.decisions={};a.returned.role='adviser';a.returned.stage=0;changed.push('approval route (starts again from the Thesis Adviser)')}
+  if(rerouted){a.decisions={};a.returned.role='adviser';a.returned.stage=0;changed.push('approval route (starts again from the Adviser)')}
   const s=a.returned.role;a.status='pending';a.stage=a.returned.stage;a.returned=null;a.cycle++;
   hist(a,actor,'Resubmitted',(changed.length?'Edited: '+changed.join(', ')+'. ':'')+(reply?'Reply: "'+reply+'"':'')+(ids.length?' '+ids.length+' file(s) attached.':'')+' Back to the '+CH[s].label+(rerouted?'; earlier decisions cleared.':'; earlier decisions kept.'));
   lineReq(a,s);

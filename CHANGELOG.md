@@ -39,6 +39,9 @@ College feedback of 7 Dec: the grant is not limited to conferences.
 - **Requirements:** every activity needs the **letter of acceptance or notification**; a conference also needs the **copy of the paper (full text)** and the **proof of indexing** (Scopus, ISI or ASEAN Citation). The list on step 4 follows the type of activity.
 - The server refuses an unknown type of activity, and asks for the paper title and indexing only for a conference.
 
+**Adviser**
+- "Thesis Adviser" is now **Adviser** on every screen, email, report, the Summary of Expenses and the Sheet column. A Roles CSV may use "Adviser" or the old "Thesis Adviser". The Data Privacy Notice keeps its approved wording.
+
 **Headings**
 - Every page, section and card heading is in title case (Application Form, Student Information, Activity Details, Publication Details, Breakdown of Projected Expenses, Requirements and Attachment, Review Before Submitting, Approval History…). Field labels stay in sentence case. The verification checklist heading is now "Document Checklist" with its instruction below.
 

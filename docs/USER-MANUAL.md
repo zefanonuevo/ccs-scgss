@@ -20,13 +20,13 @@ The tabs are grouped: **Work** (your dashboard and tasks), **Records** (Reports,
 ## Students
 
 **Apply**
-1. Choose **New application**. Pick the academic year and term, your degree program, and your Thesis Adviser.
+1. Choose **New application**. Pick the academic year and term, your degree program, and your Adviser.
 2. Fill in the activity details and pick the **type of activity**. A **conference** goes on to the publication details (paper title, type, indexing); any other activity goes straight to the **Breakdown of Projected Expenses**. Pick the activity location: the limit depends on it (NCR ₱6,000; Luzon ₱8,000; Ilocos, Cagayan or Bicol ₱10,000; Visayas or Mindanao ₱12,000; international ₱15,000).
 3. Attach **one PDF** that holds the required documents, and tick the box that confirms it does. Every activity needs the **letter of acceptance or notification**. A conference also needs the **copy of the paper (full text)** and the **proof of indexing** (Scopus, ISI or ASEAN Citation).
 4. Read the data privacy notice and tick the consent box. Without it you cannot submit.
 5. Submit. You get a reference like `2627-Term1-001` and an email. Your form saves as a draft while you work.
 
-**Follow it.** Open the application to see the stage, who it is waiting on, the history and the comments. The route is Thesis Adviser, Department Chair, Associate Dean, then Dean. If the same person holds two roles, the repeated step is skipped.
+**Follow it.** Open the application to see the stage, who it is waiting on, the history and the comments. The route is Adviser, Department Chair, Associate Dean, then Dean. If the same person holds two roles, the repeated step is skipped.
 
 **If it is returned.** Read the remarks, reply or upload what is asked, and resubmit. Earlier decisions stay. If it is rejected, the application closes and you see the reason.
 
@@ -40,12 +40,12 @@ You get reminders by email and in the app. The Administrative Assistant may retu
 
 **Reimbursement.** The Administrative Assistant verifies your three requirements and prepares the Summary of Expenses, and the Dean approves it. You are notified at each step and see the approved amount. When the Administrative Assistant submits your request to the FAO and records the Request for Payment (RFP) number, you get an email. Check the status at Window A or B, Finance Office, St. La Salle Hall, about 5 to 10 business days later, and bring the original receipts or invoices (or printed copies of electronic receipts).
 
-## Thesis Advisers, Chairs, Associate Dean, Dean
+## Advisers, Chairs, Associate Dean, Dean
 1. You get an email and an in-app notice when it is your turn. Open the application, read the details and documents (open the PDF in the preview).
 2. Choose **Endorse** (Adviser, Chair, Associate Dean), **Return with remarks**, or **Reject** with a reason.
 3. **Dean:** to approve, enter **one grant amount and one funding source**, within the limit for the activity location, then **Review and approve** and **Confirm approval**. No signature is needed at this step. The Administrative Assistant breaks the amount down later, per receipt.
 4. **Dean, after the activity:** when the Administrative Assistant sends the **Summary of Expenses**, you get an email and an in-app notice, and it shows under Pending on your dashboard. Open the application, read the full summary, add your **digital signature** (draw it, upload an image, or use your saved one), then **Review and approve** and **Confirm approval**. To change an amount or a funding source, use **Return to the Administrative Assistant** with remarks. The summary can be downloaded or printed only after you approve it.
-5. If the Dean is the Thesis Adviser, the Associate Dean approves the grant, and later the Summary of Expenses, in the Dean's place. If the Chair is the adviser, the Chair step is skipped. If the Associate Dean is the adviser, the Dean is next.
+5. If the Dean is the Adviser, the Associate Dean approves the grant, and later the Summary of Expenses, in the Dean's place. If the Chair is the adviser, the Chair step is skipped. If the Associate Dean is the adviser, the Dean is next.
 6. You can only act when it is your turn. Use **Messages** to write to the student or another approver. Open only applications you handle: every file you open is logged.
 7. The Dean's dashboard can be filtered by academic year and term.
 8. **Reports** (Dean and Associate Dean): choose **Monthly** and a month, or **Academic year** and a year. Monthly counts what happened in that month; Academic year counts every application filed under that year, with tables by term and by month. **Download CSV** or **Download PDF** to share it.

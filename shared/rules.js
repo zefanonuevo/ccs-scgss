@@ -47,8 +47,8 @@ const REQ_CHECK=REQ_POST.concat([['report','Post-Activity Report (PDF)'],['artic
 const ARTICLE_WORDS=[300,500];
 const wordCount=t=>(String(t||'').trim().match(/\S+/g)||[]).length;
 const CHAIN=['adviser','chair','assoc','dean'];
-const CH={adviser:{label:'Thesis Adviser',verb:'Endorse'},chair:{label:'Department Chair',verb:'Endorse'},assoc:{label:'Associate Dean',verb:'Endorse'},dean:{label:'Dean',verb:'Approve'}};
-const ROLE_NAME={student:'Student',adviser:'Thesis Adviser',chair:'Department Chair',assoc:'Associate Dean',dean:'Dean',admin:'Administrative Assistant',sysadmin:'System Administrator'};
+const CH={adviser:{label:'Adviser',verb:'Endorse'},chair:{label:'Department Chair',verb:'Endorse'},assoc:{label:'Associate Dean',verb:'Endorse'},dean:{label:'Dean',verb:'Approve'}};
+const ROLE_NAME={student:'Student',adviser:'Adviser',chair:'Department Chair',assoc:'Associate Dean',dean:'Dean',admin:'Administrative Assistant',sysadmin:'System Administrator'};
 /* Data Privacy Notice, wording from the College (received 4 Dec 2026). Shown as a heading per part. */
 const PRIVACY_PARTS=[
  ['','De La Salle University – College of Computer Studies ("the College") processes your personal information in compliance with the Data Privacy Act of 2012 (RA 10173).'],
@@ -67,7 +67,7 @@ const PRIVACY_VERSION='2026-12-04';
 Object.assign(C,{PAR_DAYS,ADVISER_ROLES,PROGRAMS,DEPARTMENTS,DEGREE_DEPT,AYS,TERMS,CAP,REGIONS,regionLabel,EXPENSE_TYPES,REQ_APP,ACTIVITY_TYPES,isConf,reqApp,SYSTEM_NAME,REQ_POST,REQ_CHECK,ARTICLE_WORDS,wordCount,CHAIN,CH,ROLE_NAME,PRIVACY_PARTS,PRIVACY_CONSENT,BRAND_AGREEMENT,PRIVACY,PRIVACY_VERSION,acct,nameOf,now});
 C.u={money,esc,pad3,fmtT,fmtD,fmtSize,addWorkdays,round2,now};
 /* ---------- status, steps, helpers ---------- */
-const STEP_LABELS=['Submitted','Thesis Adviser','Department Chair','Associate Dean','Dean','Post-activity report','Verified','Filed at FAO'];
+const STEP_LABELS=['Submitted','Adviser','Department Chair','Associate Dean','Dean','Post-activity report','Verified','Filed at FAO'];
 function info(a){
   switch(a.status){
     case 'pending':{const s=CHAIN[a.stage];return {label:'Pending: '+CH[s].label,cls:'p-wait',by:CH[s].label,who:nameOf(a.route[s]),group:'pending'}}
@@ -108,7 +108,7 @@ function validateForm(f){
   const e=[],add=(step,id,msg)=>e.push({step,id,msg}),req=(v,step,id,msg)=>{if(!String(v==null?'':v).trim())add(step,id,msg)};
   if(!tidyName(f.name))add(0,'f_name','Enter your name as Last Name, First Name MI, for example Dela Cruz, Juan P.');
   req(f.ay,0,'f_ay','Select the academic year.');req(f.term,0,'f_term','Select the term.');req(f.sid,0,'f_sid','Enter your student ID number.');req(f.prog,0,'f_prog','Select your degree program.');
-  req(f.year,0,'f_year','Select your year level.');req(f.adv,0,'f_adv','Select your thesis adviser.');req(f.conf,0,'f_conf','Enter the activity title.');
+  req(f.year,0,'f_year','Select your year level.');req(f.adv,0,'f_adv','Select your adviser.');req(f.conf,0,'f_conf','Enter the activity title.');
   req(f.start,0,'f_start','Enter the start date.');req(f.end,0,'f_end','Enter the end date.');
   /* closed lists and dates are checked against the allowed values: the screens and the Sheet trust them (security review, 4 Dec 2026) */
   if(f.ay&&AYS.indexOf(f.ay)<0)add(0,'f_ay','Select the academic year from the list.');
@@ -191,7 +191,7 @@ Object.assign(C,{reportData,reportMonths,manilaYM,AY_MONTHS});
 C.makeSheetCols=function(getFiles){
 const SHEET_COLS=[
  ['Reference',a=>a.ref],['Student email',a=>a.studentEmail],['Academic year',a=>a.ay],['Term',a=>a.term],['Status',a=>info(a).label],['Student',a=>a.studentName],['Student ID',a=>a.sid],['Degree program',a=>a.program],['Year level',a=>a.year],
- ['Thesis Adviser',a=>nameOf(a.route.adviser)],['Department Chair',a=>nameOf(a.route.chair)],['Associate Dean',a=>nameOf(a.route.assoc)],['Dean',a=>nameOf(a.route.dean)],
+ ['Adviser',a=>nameOf(a.route.adviser)],['Department Chair',a=>nameOf(a.route.chair)],['Associate Dean',a=>nameOf(a.route.assoc)],['Dean',a=>nameOf(a.route.dean)],
  ['Activity',a=>a.conf.title],['Type of activity',a=>a.conf.etype],['Start date',a=>a.conf.start],['End date',a=>a.conf.end],['Venue',a=>a.conf.venue],['Organizer',a=>a.conf.org],['Activity location',a=>regionLabel(a.conf.scope)],
  ['Paper title',a=>a.paper.title],['Paper type',a=>a.paper.ptype],['Classification',a=>a.paper.cls],['Indexed in',a=>a.paper.index],['Co-authors (faculty)',a=>a.paper.coF],['Co-authors (student)',a=>a.paper.coS],
  ['Projected total (PHP)',a=>projected(a)],

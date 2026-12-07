@@ -254,7 +254,7 @@ test('bulk delete, switch off and CSV import with a preview first', async (t) =>
   assert.equal(await s.store.getDraft(REYES), null);
   assert.equal((await s.as(REYES).get('/api/state')).status, 403);
   /* CSV, add and update: a second Dean in the file is refused, a new adviser is added, the Associate Dean's role is changed */
-  const csv1 = 'Thesis Adviser,new.adviser@dlsu.edu.ph\nDean,second.dean@dlsu.edu.ph\n';
+  const csv1 = 'Adviser,new.adviser@dlsu.edu.ph\nDean,second.dean@dlsu.edu.ph\n';
   r = await bulk({ kind: 'csv', mode: 'merge', csv: csv1, apply: true });
   assert.equal(r.status, 400, 'two Deans');
   const csv2 = 'Thesis Adviser,new.adviser@dlsu.edu.ph\nDepartment Chair,new.chair@dlsu.edu.ph,DIT\nAdministrative Assistant,rosa.delgado@dlsu.edu.ph\n';
@@ -476,7 +476,7 @@ test('security review (4 Dec 2026): closed lists, re-routing, limits, signature 
   assert.equal((await s.as(DEAN).act('returnApp', id, 'check the budget')).ok, true);
   assert.equal((await maria.act('resubmit', id, form(sub.result && { id: (await maria.upload('r3.pdf')).id }, DEAN), 'changed adviser', [])).ok, true);
   const st = (await (await maria.get('/api/state')).json()).state.apps.find((a) => a.id === id);
-  assert.equal(st.stage, 0, 'a new route starts again from the Thesis Adviser');
+  assert.equal(st.stage, 0, 'a new route starts again from the Adviser');
   assert.deepEqual(Object.keys(st.decisions), [], 'earlier decisions are cleared');
   assert.equal((await s.as(ASSOC).act('approveGrant', id, { confirm: true, amount: 5000, fund: 'x' })).ok, false, 'the Associate Dean cannot jump in');
   /* messages: at most 5 files each and 10 an hour */
