@@ -1,15 +1,18 @@
 # SCGSS User Manual (v1.0)
 
-SCGSS is the College of Computer Studies system for conference grant requests. You sign in through the CCS portal, so there is no separate password. Address: https://ccs.dlsu.edu.ph/scgss/
+CCS Student Grant Support (formerly SCGSS) is the College of Computer Studies system for student grant requests: conferences, competitions, exhibits, public fora and other activities. You sign in through the CCS portal, so there is no separate password. Address: https://ccs.dlsu.edu.ph/student-grants/
 
 Your role decides what you see. If you get "Your account is not set up", ask the System Administrator to add you.
+
+## Messages
+A new message shows once at the top of your dashboard, in Notifications and by email. It counts as seen when the dashboard shows it or when you open the application: **no reply is needed**, and it leaves your dashboard and the unread count. Reply only when you have something to add.
 
 ## Finding your way
 The tabs are grouped: **Work** (your dashboard and tasks), **Records** (Reports, Sheet & Drive), **Notifications**, **Help** (Guidelines, Workflow, Versions) and **Administration** (Roles). On a phone, or a tablet when the tabs do not fit, use the **Go to** menu at the top instead.
 
 ## Privacy in one minute
-- The system keeps your name, DLSU email, student ID, degree program, year level, conference and expense details, the PDFs you upload, signatures, and a log of who opened or changed what.
-- Only the people handling your application see it. Emails show your name, the reference, the event and the status, never amounts.
+- The system keeps your name, DLSU email, student ID, degree program, year level, activity and expense details, the PDFs you upload, signatures, and a log of who opened or changed what.
+- Only the people handling your application see it. Emails show your name, the reference, the activity and the status, never amounts.
 - Copies go to the College's Google Workspace (Sheets, Drive and email), which can store data outside the Philippines.
 - You may ask to see, correct or withdraw your data, or complain to the National Privacy Commission. Contact the University Data Protection Officer.
 - SCGSS never asks for your password by email. Treat such a message as phishing.
@@ -18,8 +21,8 @@ The tabs are grouped: **Work** (your dashboard and tasks), **Records** (Reports,
 
 **Apply**
 1. Choose **New application**. Pick the academic year and term, your degree program, and your Thesis Adviser.
-2. Fill in the conference, paper and expense details. Pick the event location: the limit depends on it (NCR ₱6,000; Luzon ₱8,000; Ilocos, Cagayan or Bicol ₱10,000; Visayas or Mindanao ₱12,000; international ₱15,000).
-3. Attach **one PDF** that holds all required documents, and tick the box that confirms it does.
+2. Fill in the activity details and pick the **type of activity**. A **conference** goes on to the publication details (paper title, type, indexing); any other activity goes straight to the **Breakdown of Projected Expenses**. Pick the activity location: the limit depends on it (NCR ₱6,000; Luzon ₱8,000; Ilocos, Cagayan or Bicol ₱10,000; Visayas or Mindanao ₱12,000; international ₱15,000).
+3. Attach **one PDF** that holds the required documents, and tick the box that confirms it does. Every activity needs the **letter of acceptance or notification**. A conference also needs the **copy of the paper (full text)** and the **proof of indexing** (Scopus, ISI or ASEAN Citation).
 4. Read the data privacy notice and tick the consent box. Without it you cannot submit.
 5. Submit. You get a reference like `2627-Term1-001` and an email. Your form saves as a draft while you work.
 
@@ -27,11 +30,11 @@ The tabs are grouped: **Work** (your dashboard and tasks), **Records** (Reports,
 
 **If it is returned.** Read the remarks, reply or upload what is asked, and resubmit. Earlier decisions stay. If it is rejected, the application closes and you see the reason.
 
-**After the event.** Within 15 days after the event ends, open **Post-activity report** and submit:
+**After the activity.** Within 15 days after the activity ends, open **Post-activity report** and submit:
 1. **Expenses to be reimbursed.** One line per expense (Add an expense): type, OR or invoice number, merchant and amount. The total cannot be more than your approved grant. Per diem is not reimbursed.
 2. **One consolidated PDF**, in this order: proof of acceptance or invitation, official receipts or invoices, billing statements, itinerary receipts, peso conversion rate, Student ID. Tick each one you included. If one is missing, you can still submit: explain why in the box.
-3. **Your Post-Conference Report** as a PDF.
-4. **The article write-up:** the conference title and date (filled in for you, change them if needed), the location (taken from your application), and a summary of your work and key learnings, with an acknowledgment. 300 to 500 words is recommended; a shorter summary is accepted, more than 500 words is not. Add a high-resolution poster or social media graphic (PNG, JPG or PDF, up to 20 MB) following the CCS brand guidelines. The College may use the article for CCS News and Events.
+3. **Your Post-Activity Report** as a PDF.
+4. **The article write-up:** the activity title and date (filled in for you, change them if needed), the location (taken from your application), and a summary of your work and key learnings, with an acknowledgment. 300 to 500 words is recommended; a shorter summary is accepted, more than 500 words is not. Add a high-resolution poster or social media graphic (PNG, JPG or PDF, up to 20 MB) following the CCS brand guidelines. The College may use the article for CCS News and Events.
 
 You get reminders by email and in the app. The Administrative Assistant may return it with questions: upload only what needs correcting. A new upload is saved as a new version; an upload you leave empty keeps the earlier one.
 
@@ -40,8 +43,8 @@ You get reminders by email and in the app. The Administrative Assistant may retu
 ## Thesis Advisers, Chairs, Associate Dean, Dean
 1. You get an email and an in-app notice when it is your turn. Open the application, read the details and documents (open the PDF in the preview).
 2. Choose **Endorse** (Adviser, Chair, Associate Dean), **Return with remarks**, or **Reject** with a reason.
-3. **Dean:** to approve, enter **one grant amount and one funding source**, within the limit for the event location, then **Review and approve** and **Confirm approval**. No signature is needed at this step. The Administrative Assistant breaks the amount down later, per receipt.
-4. **Dean, after the event:** when the Administrative Assistant sends the **Summary of Expenses**, you get an email and an in-app notice, and it shows under Pending on your dashboard. Open the application, read the full summary, add your **digital signature** (draw it, upload an image, or use your saved one), then **Review and approve** and **Confirm approval**. To change an amount or a funding source, use **Return to the Administrative Assistant** with remarks. The summary can be downloaded or printed only after you approve it.
+3. **Dean:** to approve, enter **one grant amount and one funding source**, within the limit for the activity location, then **Review and approve** and **Confirm approval**. No signature is needed at this step. The Administrative Assistant breaks the amount down later, per receipt.
+4. **Dean, after the activity:** when the Administrative Assistant sends the **Summary of Expenses**, you get an email and an in-app notice, and it shows under Pending on your dashboard. Open the application, read the full summary, add your **digital signature** (draw it, upload an image, or use your saved one), then **Review and approve** and **Confirm approval**. To change an amount or a funding source, use **Return to the Administrative Assistant** with remarks. The summary can be downloaded or printed only after you approve it.
 5. If the Dean is the Thesis Adviser, the Associate Dean approves the grant, and later the Summary of Expenses, in the Dean's place. If the Chair is the adviser, the Chair step is skipped. If the Associate Dean is the adviser, the Dean is next.
 6. You can only act when it is your turn. Use **Messages** to write to the student or another approver. Open only applications you handle: every file you open is logged.
 7. The Dean's dashboard can be filtered by academic year and term.
@@ -49,10 +52,10 @@ You get reminders by email and in the app. The Administrative Assistant may retu
 
 ## Administrative Assistant
 1. After approval, wait for the student's post-activity report. You are notified.
-2. Open **Verification**. Check the three requirements: the consolidated PDF (six documents), the Post-Conference Report, and the article with its graphic. Tick each one, or flag it to return to the student. Set the **approved amount and funding source per expense**. The total is checked against the Dean's grant.
+2. Open **Verification**. Check the three requirements: the consolidated PDF (six documents), the Post-Activity Report, and the article with its graphic. Tick each one, or flag it to return to the student. Set the **approved amount and funding source per expense**. The total is checked against the Dean's grant.
 3. Need the Dean's view on a funding source or an amount? Use **Clarify with the Dean**. The answer comes back to you.
 4. Choose **Verify and send the summary to the Dean**. The validated Summary of Expenses goes to the Dean for approval and signature. If the Dean returns it, the remarks show on the Verification screen: correct it and send it again.
-5. After the Dean approves, open **Summary of Expenses**: **Download** or **Print** the Student Conference Grant Summary of Expenses (with the Dean's signature), submit it to the FAO, then record the RFP number. The student is emailed.
+5. After the Dean approves, open **Summary of Expenses**: **Download** or **Print** the Student Grant Support Summary of Expenses (with the Dean's signature), submit it to the FAO, then record the RFP number. The student is emailed.
 6. Reports verified before 1.0.0-rc.6 have no Dean approval yet: open them on the Verification screen and send them to the Dean.
 7. If you correct someone's data, say why in a comment. It is logged.
 8. **Reports**: monthly and per academic year figures (applications, grants, reimbursements, filings at the FAO, turnaround, overdue reports), with CSV and PDF download.

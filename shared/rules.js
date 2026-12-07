@@ -24,21 +24,26 @@ const PROGRAMS=[['BSCS-CSE','BS Computer Science major in Computer Systems Engin
 const DEPARTMENTS=[['DCT','Department of Computer Technology'],['DST','Department of Software Technology'],['DIT','Department of Information Technology']];
 const DEGREE_DEPT={'BSCS-CSE':'DCT','BSCS-NIS':'DCT','BSCS-ST':'DST','BSDS':'DST','BSINFSC':'DIT','BSIS':'DIT','BSIET-AD':'DST','BSIET-GD':'DST','BSIT':'DIT','BSMSCS':'DST'};
 const AYS=['2526','2627','2728'], TERMS=['Term1','Term2','Term3'];
-/* Grant limit set by the University, by where the event takes place */
+/* Grant limit set by the University, by where the activity takes place */
 const REGIONS=[['ncr','NCR (Metro Manila)',6000],['luzon','Luzon, outside NCR',8000],['icb','Ilocos, Cagayan or Bicol',10000],['vismin','Visayas or Mindanao',12000],['intl','International',15000]];
 const CAP={};REGIONS.forEach(r=>CAP[r[0]]=r[2]);
 const regionLabel=k=>{const r=REGIONS.filter(x=>x[0]===k)[0];return r?r[1]:k};
-const PAR_DAYS=15; /* the post-activity report and reimbursement requirements are due this many days after the event */
+const PAR_DAYS=15; /* the post-activity report and reimbursement requirements are due this many days after the activity */
 const ADVISER_ROLES=['adviser','chair','assoc','dean'];
 const EXPENSE_TYPES=['Registration fee','Pre-departure fees','Roundtrip airfare','Accommodation']; /* Per diem removed in 1.0.0-rc.5; older records keep theirs */
-const REQ_APP=['Copy of the paper (full text)','Letter of acceptance or notification','Proof of indexing (Scopus, ISI or ASEAN Citation)'];
+/* rc.9: every activity needs the letter of acceptance or notification; a conference also needs the paper and the proof of indexing */
+const REQ_APP=['Letter of acceptance or notification','Copy of the paper (full text)','Proof of indexing (Scopus, ISI or ASEAN Citation)'];
+const ACTIVITY_TYPES=['Conference','Competition','Exhibit','Public forum','Other'];
+const isConf=etype=>etype==='Conference';
+const reqApp=etype=>isConf(etype)?REQ_APP:REQ_APP.slice(0,1);
+const SYSTEM_NAME='CCS Student Grant Support';
 /* Post-activity requirements, three uploads:
    1. ONE consolidated PDF holding these documents, in this order (REQ_POST). A missing document is allowed with the student's explanation.
-   2. The Post-Conference Report (PDF).
+   2. The Post-Activity Report (PDF).
    3. The article write-up (text in the form) and a high-resolution poster or social media graphic. Used for CCS News and Events. */
 const REQ_POST=[['accept','Proof of acceptance or invitation'],['receipts','Official receipts or invoices'],['billing','Billing statements'],['itin','Itinerary receipts'],['fx','Peso conversion rate'],['sid','Student ID']];
 /* what the Administrative Assistant checks: the six documents in the PDF, then the two other uploads */
-const REQ_CHECK=REQ_POST.concat([['report','Post-Conference Report (PDF)'],['article','Article write-up and social media graphic']]);
+const REQ_CHECK=REQ_POST.concat([['report','Post-Activity Report (PDF)'],['article','Article write-up and social media graphic']]);
 const ARTICLE_WORDS=[300,500];
 const wordCount=t=>(String(t||'').trim().match(/\S+/g)||[]).length;
 const CHAIN=['adviser','chair','assoc','dean'];
@@ -59,7 +64,7 @@ const PRIVACY='Data Privacy Notice. '+PRIVACY_PARTS.map(p=>(p[0]?p[0]+': ':'')+p
 const PRIVACY_CONSENT='I have read and understood the Data Privacy Notice, and I consent to the collection and processing of my personal information as described for the evaluation and endorsement of my funding request.';
 const BRAND_AGREEMENT='I agree to properly acknowledge my institutional affiliation by stating De La Salle University, the College of Computer Studies, and my degree program on all presentation materials and publications, and by displaying the official DLSU and CCS logos in accordance with University branding guidelines.';
 const PRIVACY_VERSION='2026-12-04';
-Object.assign(C,{PAR_DAYS,ADVISER_ROLES,PROGRAMS,DEPARTMENTS,DEGREE_DEPT,AYS,TERMS,CAP,REGIONS,regionLabel,EXPENSE_TYPES,REQ_APP,REQ_POST,REQ_CHECK,ARTICLE_WORDS,wordCount,CHAIN,CH,ROLE_NAME,PRIVACY_PARTS,PRIVACY_CONSENT,BRAND_AGREEMENT,PRIVACY,PRIVACY_VERSION,acct,nameOf,now});
+Object.assign(C,{PAR_DAYS,ADVISER_ROLES,PROGRAMS,DEPARTMENTS,DEGREE_DEPT,AYS,TERMS,CAP,REGIONS,regionLabel,EXPENSE_TYPES,REQ_APP,ACTIVITY_TYPES,isConf,reqApp,SYSTEM_NAME,REQ_POST,REQ_CHECK,ARTICLE_WORDS,wordCount,CHAIN,CH,ROLE_NAME,PRIVACY_PARTS,PRIVACY_CONSENT,BRAND_AGREEMENT,PRIVACY,PRIVACY_VERSION,acct,nameOf,now});
 C.u={money,esc,pad3,fmtT,fmtD,fmtSize,addWorkdays,round2,now};
 /* ---------- status, steps, helpers ---------- */
 const STEP_LABELS=['Submitted','Thesis Adviser','Department Chair','Associate Dean','Dean','Post-activity report','Verified','Filed at FAO'];
@@ -103,12 +108,12 @@ function validateForm(f){
   const e=[],add=(step,id,msg)=>e.push({step,id,msg}),req=(v,step,id,msg)=>{if(!String(v==null?'':v).trim())add(step,id,msg)};
   if(!tidyName(f.name))add(0,'f_name','Enter your name as Last Name, First Name MI, for example Dela Cruz, Juan P.');
   req(f.ay,0,'f_ay','Select the academic year.');req(f.term,0,'f_term','Select the term.');req(f.sid,0,'f_sid','Enter your student ID number.');req(f.prog,0,'f_prog','Select your degree program.');
-  req(f.year,0,'f_year','Select your year level.');req(f.adv,0,'f_adv','Select your thesis adviser.');req(f.conf,0,'f_conf','Enter the conference title.');
+  req(f.year,0,'f_year','Select your year level.');req(f.adv,0,'f_adv','Select your thesis adviser.');req(f.conf,0,'f_conf','Enter the activity title.');
   req(f.start,0,'f_start','Enter the start date.');req(f.end,0,'f_end','Enter the end date.');
   /* closed lists and dates are checked against the allowed values: the screens and the Sheet trust them (security review, 4 Dec 2026) */
   if(f.ay&&AYS.indexOf(f.ay)<0)add(0,'f_ay','Select the academic year from the list.');
   if(f.term&&TERMS.indexOf(f.term)<0)add(0,'f_term','Select the term from the list.');
-  if(f.scope&&!CAP[f.scope])add(0,'f_scope','Select where the event takes place from the list.');
+  if(f.scope&&!CAP[f.scope])add(0,'f_scope','Select where the activity takes place from the list.');
   const isDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&!isNaN(Date.parse(v));
   if(f.start&&!isDate(f.start))add(0,'f_start','Enter the start date as a date.');
   if(f.end&&!isDate(f.end))add(0,'f_end','Enter the end date as a date.');
@@ -116,14 +121,15 @@ function validateForm(f){
   if(f.exp.length>EXPENSE_TYPES.length+1||f.exp.some(x=>!x||EXPENSE_TYPES.concat('Per diem').indexOf(x.type)<0||String(x.remarks||'').length>200))add(2,'ex_0','One of the expense rows is not valid. Reload the page and try again.');
   [['etype','f_etype'],['index','f_index'],['cls','f_title'],['ptype','f_title'],['year','f_year'],['prog','f_prog'],['adv','f_adv'],['name','f_name']].forEach(k=>{if(String(f[k[0]]==null?'':f[k[0]]).length>200)add(0,k[1],'One of the entries is too long (200 characters at most).')});
   if(f.start&&f.end&&f.end<f.start)add(0,'f_end','The end date is before the start date.');
-  req(f.venue,0,'f_venue','Enter the venue.');req(f.org,0,'f_org','Enter the organizer.');req(f.etype,0,'f_etype','Select the type of event.');req(f.scope,0,'f_scope','Select where the event takes place.');
+  req(f.venue,0,'f_venue','Enter the venue.');req(f.org,0,'f_org','Enter the organizer.');req(f.etype,0,'f_etype','Select the type of activity.');if(f.etype&&ACTIVITY_TYPES.indexOf(f.etype)<0)add(0,'f_etype','Select the type of activity from the list.');req(f.scope,0,'f_scope','Select where the activity takes place.');
   [['sid','f_sid'],['conf','f_conf'],['venue','f_venue'],['org','f_org'],['title','f_title'],['cof','f_title'],['cos','f_title']].forEach(k=>{if(String(f[k[0]]==null?'':f[k[0]]).length>200)add(0,k[1],'One of the entries is too long (200 characters at most).')});
-  req(f.index,1,'f_index','Select where the paper is indexed.');req(f.title,1,'f_title','Enter the title of the paper.');
+  /* publication details are asked only for a conference (rc.9) */
+  if(isConf(f.etype)){req(f.index,1,'f_index','Select where the paper is indexed.');req(f.title,1,'f_title','Enter the title of the paper.')}
   const t=round2(f.exp.reduce((s,x)=>s+(Number(x.amount)||0),0)),cap=CAP[f.scope];
   if(f.exp.some(x=>Number(x.amount)<0))add(2,'ex_0','Amounts cannot be negative.');
   else if(!(t>0))add(2,'ex_0','Enter at least one projected expense amount.');
   else if(cap&&t>cap)add(2,'ex_0','The proposed budget of ₱'+money(t)+' is above the ₱'+money(cap)+' limit for '+regionLabel(f.scope)+'. Reduce the amounts to ₱'+money(cap)+' or less.');
-  if(!f.file)add(3,'f_filebtn','Attach the single PDF that holds all required documents.');
+  if(!f.file)add(3,'f_filebtn','Attach the single PDF that holds the required documents.');
   if(!f.attConfirm)add(3,'f_attconfirm','Confirm that every required document is attached.');
   if(!f.privacy)add(4,'f_privacy','Accept the data privacy notice to submit.');
   if(!f.brand)add(4,'f_brand','Tick this box to confirm the branding requirements.');
@@ -186,13 +192,13 @@ C.makeSheetCols=function(getFiles){
 const SHEET_COLS=[
  ['Reference',a=>a.ref],['Student email',a=>a.studentEmail],['Academic year',a=>a.ay],['Term',a=>a.term],['Status',a=>info(a).label],['Student',a=>a.studentName],['Student ID',a=>a.sid],['Degree program',a=>a.program],['Year level',a=>a.year],
  ['Thesis Adviser',a=>nameOf(a.route.adviser)],['Department Chair',a=>nameOf(a.route.chair)],['Associate Dean',a=>nameOf(a.route.assoc)],['Dean',a=>nameOf(a.route.dean)],
- ['Conference',a=>a.conf.title],['Event type',a=>a.conf.etype],['Start date',a=>a.conf.start],['End date',a=>a.conf.end],['Venue',a=>a.conf.venue],['Organizer',a=>a.conf.org],['Event location',a=>regionLabel(a.conf.scope)],
+ ['Activity',a=>a.conf.title],['Type of activity',a=>a.conf.etype],['Start date',a=>a.conf.start],['End date',a=>a.conf.end],['Venue',a=>a.conf.venue],['Organizer',a=>a.conf.org],['Activity location',a=>regionLabel(a.conf.scope)],
  ['Paper title',a=>a.paper.title],['Paper type',a=>a.paper.ptype],['Classification',a=>a.paper.cls],['Indexed in',a=>a.paper.index],['Co-authors (faculty)',a=>a.paper.coF],['Co-authors (student)',a=>a.paper.coS],
  ['Projected total (PHP)',a=>projected(a)],
  ...EXPENSE_TYPES.map((t,i)=>['Projected: '+t,a=>a.expenses[i]?a.expenses[i].amount:'']),
  ['Adviser decision',a=>dec(a,'adviser')],['Chair decision',a=>dec(a,'chair')],['Associate Dean decision',a=>dec(a,'assoc')],['Dean decision',a=>dec(a,'dean')],
  ['Grant approved (PHP)',a=>a.grant?a.grant.total:''],['Grant funding source',a=>fundsOf(a)],['Report due',a=>a.status==='approved'?dueDate(a):''],['Dean e-signature',a=>a.grant?'Signed '+fmtT(a.grant.at):''],
- ['Post-activity status',a=>a.post.status],['Article: conference title',a=>a.post.article?a.post.article.title:''],['Article: conference date',a=>a.post.article?a.post.article.date:''],['Article: conference location',a=>a.post.article?a.post.article.location:''],['Article: summary and key learnings',a=>a.post.article?a.post.article.summary:''],['Article: words',a=>a.post.article?wordCount(a.post.article.summary):''],['Actual claimed (PHP)',a=>a.post.claimedTotal||''],['Receipts (OR or invoice, merchant, amount)',a=>(a.post.items||[]).map(x=>x.or+' · '+x.merchant+' · '+x.amount).join(' | ')],['Reimbursement approved (PHP)',a=>a.post.verify&&a.post.verify.total!=null?a.post.verify.total:''],['Verified by',a=>a.post.verify&&a.post.verify.by||''],['Report no.',a=>a.report?a.report.no:''],['RFP no.',a=>a.report?a.report.rfp:''],['RFP recorded',a=>a.report?fmtT(a.report.at):''],
+ ['Post-activity status',a=>a.post.status],['Article: activity title',a=>a.post.article?a.post.article.title:''],['Article: activity date',a=>a.post.article?a.post.article.date:''],['Article: activity location',a=>a.post.article?a.post.article.location:''],['Article: summary and key learnings',a=>a.post.article?a.post.article.summary:''],['Article: words',a=>a.post.article?wordCount(a.post.article.summary):''],['Actual claimed (PHP)',a=>a.post.claimedTotal||''],['Receipts (OR or invoice, merchant, amount)',a=>(a.post.items||[]).map(x=>x.or+' · '+x.merchant+' · '+x.amount).join(' | ')],['Reimbursement approved (PHP)',a=>a.post.verify&&a.post.verify.total!=null?a.post.verify.total:''],['Verified by',a=>a.post.verify&&a.post.verify.by||''],['Report no.',a=>a.report?a.report.no:''],['RFP no.',a=>a.report?a.report.rfp:''],['RFP recorded',a=>a.report?fmtT(a.report.at):''],
  ['Files',a=>Object.values(getFiles()).filter(f=>f.appId===a.id&&f.name).map(f=>f.name).join(' | ')],['Privacy consent',a=>a.privacy?fmtT(a.privacy.at):''],['Submitted',a=>fmtT(a.created)],['Last updated',a=>fmtT(a.updated)]
 ];
 function dec(a,r){const d=a.decisions[r];return d?d.d+' '+fmtT(d.at):''}

@@ -1,6 +1,6 @@
 # SCGSS Data Privacy Paper
 
-**System:** CCS Student Conference Grant Support System (SCGSS), version 1.0.0-rc.7
+**System:** CCS Student Grant Support (SCGSS), version 1.0.0-rc.7
 **Controller:** De La Salle University, College of Computer Studies (CCS)
 **Prepared:** 5 November 2026, from a review of the system's code and setup. **Updated:** 18 November 2026 for 1.0.0-rc.4 (file access fix) and 1.0.0-rc.5 (Post-Conference Report and article write-up).
 **Status:** Draft for the University Data Protection Officer (DPO) to review and approve. It is a working assessment, not legal advice. Items marked **[confirm]** are my reading of a rule or a fact about the University that someone with authority must check before go-live.

@@ -58,21 +58,22 @@ async function createEngine({ store, gas, filesDir, appUrl }) {
     (Array.isArray(to) ? to : [to]).forEach((email) => {
       if (!email) return; const k = key + ':' + email; if (db.keys[k]) return; db.keys[k] = 1;
       const subj = '[' + (a.ref || 'draft') + '] ' + subject;
-      db.notifs.unshift({ id: 'n' + (++db.seq), to: email, at: now(), appId: a.id, title: subject, body, read: false });
+      db.notifs.unshift({ id: 'n' + (++db.seq), to: email, at: now(), appId: a.id, title: subject, body, read: false, kind: String(key).indexOf('cm:') === 0 ? 'msg' : '' });
       const mail = body + summary(a);
       db.outbox.unshift({ id: 'm' + (++db.seq), to: email, at: now(), subject: subj, body: mail });
       gas.post({ action: 'email', to: email, subject: subj, body: mail });
     });
   }
-  /* every email links straight to the application; APP_URL is the SCGSS address, e.g. https://ccs.dlsu.edu.ph/scgss/ */
-  const SITE = String(appUrl || 'https://ccs.dlsu.edu.ph/scgss/').replace(/\/?$/, '/');
+  /* every email links straight to the application and to the site; APP_URL is the site address, https://ccs.dlsu.edu.ph/student-grants/ since rc.9 */
+  const SITE = String(appUrl || 'https://ccs.dlsu.edu.ph/student-grants/').replace(/\/?$/, '/');
   const linkTo = (a) => SITE + (a && a.id ? '#app-' + a.id : '');
   /* email footer: who and what, no amounts or thesis details (email is stored and forwarded) */
   function summary(a) {
     const c = a.conf || {};
     return '\n\n---\nApplicant: ' + (a.studentName || '-') + (a.program ? ' (' + a.program + ')' : '') + '\nReference: ' + (a.ref || 'draft') +
-      '\nEvent: ' + (c.title || '-') + (c.scope ? ', ' + regionLabel(c.scope) : '') + (c.start ? '\nDates: ' + fmtD(c.start) + (c.end && c.end !== c.start ? ' to ' + fmtD(c.end) : '') : '') +
-      '\nStatus: ' + info(a).label + '\n\nOpen the application in CCS Commons > CCS Student Conference Grant Support System:\n' + linkTo(a) +
+      '\nActivity: ' + (c.title || '-') + (c.scope ? ', ' + regionLabel(c.scope) : '') + (c.start ? '\nDates: ' + fmtD(c.start) + (c.end && c.end !== c.start ? ' to ' + fmtD(c.end) : '') : '') +
+      '\nStatus: ' + info(a).label + '\n\nOpen the application in CCS Commons > CCS Student Grant Support:\n' + linkTo(a) +
+      '\n\nCCS Student Grant Support: ' + SITE +
       '\n\nThis email contains personal information intended solely for the named recipient under the Data Privacy Act of 2012 (RA 10173). Please do not forward or share it without authorization. If you received this message in error, delete it immediately and notify us at computerstudies@dlsu.edu.ph.';
   }
   const SHEET_COLS = R.makeSheetCols(() => db.files);
@@ -113,11 +114,12 @@ function fileExt(n){const m=/\.[A-Za-z0-9]+$/.exec(n||'');return m?m[0].toLowerC
 function ownFile(actor,id){const m=id&&Object.prototype.hasOwnProperty.call(db.files,id)?db.files[id]:null;return m&&m.byEmail===actor.email&&!m.appId?m:null}
 const NOT_YOURS='One of the attached files could not be used. Upload it again from your own computer.';
 const badFiles=(actor,ids)=>(ids||[]).some(id=>!ownFile(actor,id));
-function lineReq(a,s){notify(a.route[s],a,'Action required: '+CH[s].verb.toLowerCase()+' grant application',a.studentName+' ('+a.program+') applied for a conference grant: '+a.conf.title+'. It now needs your decision as '+CH[s].label+': '+CH[s].verb+', Return with remarks, or Reject.','req:'+a.id+':'+a.stage+':'+a.cycle)}
+function lineReq(a,s){notify(a.route[s],a,'Action required: '+CH[s].verb.toLowerCase()+' grant application',a.studentName+' ('+a.program+') applied for a student grant: '+a.conf.title+'. It now needs your decision as '+CH[s].label+': '+CH[s].verb+', Return with remarks, or Reject.','req:'+a.id+':'+a.stage+':'+a.cycle)}
 function applyForm(a,f){
   a.studentName=R.tidyName(f.name)||a.studentName;a.sid=f.sid;a.program=f.prog;a.year=f.year;
   a.conf={title:f.conf,start:f.start,end:f.end,venue:f.venue,org:f.org,etype:f.etype,scope:f.scope};
-  a.paper={cls:f.cls,ptype:f.ptype,index:f.index,title:f.title,coF:f.cof,coS:f.cos};
+  /* publication details belong to a conference only (rc.9) */
+  a.paper=R.isConf(f.etype)?{cls:f.cls,ptype:f.ptype,index:f.index,title:f.title,coF:f.cof,coS:f.cos}:{cls:'',ptype:'',index:'',title:'',coF:'',coS:''};
   a.expenses=f.exp.map((x,i)=>({type:x.type,amount:Number(x.amount)||0,remarks:x.remarks||'',fund:'',approved:null}));
 }
 E.submit=function(actor,f){
@@ -172,7 +174,7 @@ E.approveGrant=function(actor,a,o){
   const err=turnErr(a,actor);if(err)return deny(a,actor,err);
   if(CHAIN[a.stage]!=='dean')return ERR('Only the Dean approves the grant.');
   const amt=Number(o.amount),fund=String(o.fund||'').trim(),cap=CAP[a.conf.scope],pt=projected(a);
-  if(!cap)return ERR('The event location of this application is not valid. Return it to the student to correct it.');
+  if(!cap)return ERR('The activity location of this application is not valid. Return it to the student to correct it.');
   if(o.amount===''||o.amount==null||!(amt>0))return ERR('Enter the approved grant amount. Use Reject to decline the application.');
   if(!fund)return ERR('Enter the funding source for the grant.');
   if(fund.length>80)return ERR('The funding source is too long.');
@@ -184,7 +186,7 @@ E.approveGrant=function(actor,a,o){
   a.grant={total:tot,fund,by:actor.name,byEmail:actor.email,at:now()};
   a.decisions.dean={d:'approved',at:now(),by:actor.name,email:actor.email};a.status='approved';
   hist(a,actor,'Approved grant','Approved ₱'+money(tot)+' · funding source: '+fund+'.'+(o.note?' "'+o.note+'"':''));
-  notify(a.studentEmail,a,'Your grant is approved','Good news: the Dean approved your conference grant of ₱'+money(tot)+' (Funding Source: '+fund+'). After the conference, submit the post-activity report within '+PAR_DAYS+' days after '+fmtD(a.conf.end)+' (by '+fmtD(dueDate(a))+'): one consolidated PDF of your documents, the Post-Conference Report (PDF), and an article of '+ARTICLE_WORDS[0]+' to '+ARTICLE_WORDS[1]+' words with a poster or social media graphic. You will get reminders by email and in-app.','appr:'+a.id);
+  notify(a.studentEmail,a,'Your grant is approved','Good news: the Dean approved your student grant of ₱'+money(tot)+' (Funding Source: '+fund+'). After the activity, submit the post-activity report within '+PAR_DAYS+' days after '+fmtD(a.conf.end)+' (by '+fmtD(dueDate(a))+'): one consolidated PDF of your documents, the Post-Activity Report (PDF), and an article of '+ARTICLE_WORDS[0]+' to '+ARTICLE_WORDS[1]+' words with a poster or social media graphic. You will get reminders by email and in-app.','appr:'+a.id);
   notify(adminsOf(),a,'Grant approved','Grant approved for '+a.studentName+': ₱'+money(tot)+' ('+fund+'). You will break it down by receipt at reimbursement. Expect a post-activity report by '+fmtD(dueDate(a))+'.','apprfyi:'+a.id);
   sync(a,'Grant approved');return OK;
 };
@@ -282,18 +284,18 @@ E.submitPost=function(actor,a,d){
   /* the three uploads. On a resubmission, an upload left empty keeps the earlier version. */
   const pick=(f,prevId,label)=>{if(f&&f.id){const m=ownFile(actor,f.id);return m?{m}:{err:'The '+label+' could not be found. Upload it again.'}}return prevId&&db.files[prevId]?{keep:prevId}:{err:'Upload the '+label+'.'}};
   const pdf=pick(d.file,p.fileId,'consolidated PDF');if(pdf.err)return ERR(pdf.err);
-  const rep=pick(d.report,p.reportId,'Post-Conference Report (PDF)');if(rep.err)return ERR(rep.err);
+  const rep=pick(d.report,p.reportId,'Post-Activity Report (PDF)');if(rep.err)return ERR(rep.err);
   const gfx=pick(d.poster,p.posterId,'poster or social media graphic');if(gfx.err)return ERR(gfx.err);
   if(pdf.m&&pdf.m.type!=='application/pdf')return ERR('The consolidated file must be a PDF.');
-  if(rep.m&&rep.m.type!=='application/pdf')return ERR('The Post-Conference Report must be a PDF.');
+  if(rep.m&&rep.m.type!=='application/pdf')return ERR('The Post-Activity Report must be a PDF.');
   if(gfx.m&&['image/png','image/jpeg','application/pdf'].indexOf(gfx.m.type)<0)return ERR('The poster or social media graphic must be a PNG, JPG or PDF.');
   if(new Set([pdf.m,rep.m,gfx.m].filter(Boolean)).size!==[pdf.m,rep.m,gfx.m].filter(Boolean).length)return ERR('Use a different file for each of the three uploads.');
   /* the article write-up */
   const ar=d.article||{},title=String(ar.title||'').trim(),date=String(ar.date||'').trim(),summary=String(ar.summary||'').trim(),words=wordCount(summary);
-  if(!title)return ERR('Enter the conference title for the article.');
-  if(title.length>200)return ERR('The conference title is too long.');
-  if(!date)return ERR('Enter the conference date for the article.');
-  if(date.length>80)return ERR('The conference date is too long.');
+  if(!title)return ERR('Enter the activity title for the article.');
+  if(title.length>200)return ERR('The activity title is too long.');
+  if(!date)return ERR('Enter the activity date for the article.');
+  if(date.length>80)return ERR('The activity date is too long.');
   /* 300 to 500 words is recommended; fewer is accepted (College request, rc.7), more than 500 is not */
   if(!words)return ERR('Write the summary of your work and key learnings for the article.');
   if(words>ARTICLE_WORDS[1])return ERR('The article summary can be up to '+ARTICLE_WORDS[1]+' words. It has '+words+'.');
@@ -317,12 +319,12 @@ E.submitPost=function(actor,a,d){
   const v=n>1?'-v'+n:'',saved=[];
   const take=(x,prevId,name,kind)=>{if(!x.m)return x.keep;const fm=x.m,prev=prevId&&db.files[prevId];fm.name=name;fm.appId=a.id;fm.kind=kind+(n>1?' (v'+n+')':'');fm.folder='Post-activity/'+a.key;fm.by=actor.name;fm.at=now();fm.version=n;if(prev)prev.superseded=true;saved.push(fm.name);return fm.id};
   const fileId=take(pdf,p.fileId,a.ref+'-PAR'+v+'.pdf','Post-activity documents (consolidated PDF)');
-  const reportId=take(rep,p.reportId,a.ref+'-PCR'+v+'.pdf','Post-Conference Report');
+  const reportId=take(rep,p.reportId,a.ref+'-PCR'+v+'.pdf','Post-Activity Report');
   const posterId=take(gfx,p.posterId,a.ref+'-GRAPHIC'+v+fileExt(gfx.m&&gfx.m.orig),'Poster or social media graphic');
   a.post=Object.assign({},p,{status:'submitted',cycle:n,fileId,reportId,posterId,items:items.map((x,i)=>Object.assign({id:'i'+(i+1)},x)),claimedTotal:ct,docs,missingNote:String(d.missingNote||'').trim(),
     article:{title,date,location:a.conf.venue+(a.conf.scope?' ('+regionLabel(a.conf.scope)+')':''),summary,words},submittedAt:now(),verify:null});
   hist(a,actor,n>1?'Post-activity report resubmitted':'Post-activity report submitted','Total for reimbursement ₱'+money(ct)+' across '+items.length+' expense(s). Article of '+words+' words.'+(saved.length?' Saved: '+saved.join(', ')+'.':'')+(missing.length?' Not in the PDF: '+missing.map(m=>m[1]).join(', ')+'.':''));
-  notify(adminsOf(),a,'Action required: verify post-activity report',a.studentName+' submitted the post-activity report for '+a.conf.title+'. Check the consolidated PDF, the Post-Conference Report and the article with its graphic, check each expense, set the approved amount per item, and verify.','par:'+a.id+':'+n);
+  notify(adminsOf(),a,'Action required: verify post-activity report',a.studentName+' submitted the post-activity report for '+a.conf.title+'. Check the consolidated PDF, the Post-Activity Report and the article with its graphic, check each expense, set the approved amount per item, and verify.','par:'+a.id+':'+n);
   notify(a.studentEmail,a,'Post-activity report received','Your post-activity report was received'+(saved.length?' (saved as '+saved.join(', ')+')':'')+'. The Administrative Assistant will verify it.','parc:'+a.id+':'+n);
   sync(a,'Post-activity report submitted');return OK;
 };
@@ -415,7 +417,7 @@ E.remind=function(actor,a,auto){
   else if(a.status==='returned'){to=a.studentEmail;what='was returned to you and is waiting for your reply'}
   else if(a.status==='approved'&&(a.post.status==='submitted')){to=adminsOf();what='has a post-activity report waiting for verification'}
   else if(a.status==='approved'&&a.post.status==='dean'){to=a.route.dean;what='has a Summary of Expenses waiting for your approval and signature'}
-  else if(a.status==='approved'&&a.post.status!=='returned'){if(manilaToday()<=a.conf.end)return ERR('The conference has not ended yet.');to=a.studentEmail;what='needs its post-activity report and reimbursement requirements (due '+fmtD(dueDate(a))+')'}
+  else if(a.status==='approved'&&a.post.status!=='returned'){if(manilaToday()<=a.conf.end)return ERR('The activity has not ended yet.');to=a.studentEmail;what='needs its post-activity report and reimbursement requirements (due '+fmtD(dueDate(a))+')'}
   else if(a.status==='approved'){to=a.studentEmail;what='has returned post-activity requirements waiting for your correction'}
   else if(a.status==='verified'){to=adminsOf();what='is verified and waiting to be filed at the FAO with an RFP number'}
   if(!to)return ERR('Nothing is waiting on anyone for this application.');
@@ -427,7 +429,7 @@ E.sweep=function(actor,days){
   db.apps.forEach(a=>{if(['rejected','completed'].indexOf(a.status)>-1)return;if(a.updated<cut){const r=E.remind(actor,a,true);if(r.ok)n++}});
   return n;
 };
-/* Automatic reminders to students for the post-activity report and reimbursement requirements, due PAR_DAYS days after the event.
+/* Automatic reminders to students for the post-activity report and reimbursement requirements, due PAR_DAYS days after the activity.
    Sent as an email and an in-app notice at 15, 7, 3 and 1 days before the due date, on the due date, and every 3 days when overdue.
    Each reminder has a key, so running this again the same day sends nothing twice. In the real build a daily trigger runs it. */
 const REMIND_AT=[15,7,3,1,0];
@@ -441,7 +443,7 @@ E.autoRemind=function(){
     else{const m=REMIND_AT.filter(x=>left<=x).pop();step='d'+m;subject=left===0?'Due today: post-activity report':'Reminder: post-activity report due '+(left===1?'tomorrow':'in '+left+' days');when=left===0?'are due today ('+fmtD(dueDate(a))+')':'are due on '+fmtD(dueDate(a))+' ('+left+' day'+(left===1?'':'s')+' left)'}
     const key='parrem:'+a.id+':'+a.post.cycle+':'+step;
     if(db.keys[key+':'+a.studentEmail])return;
-    notify(a.studentEmail,a,subject,(returned?'Your returned post-activity requirements ':'Your post-activity report and reimbursement requirements for '+a.conf.title+' ')+when+'. Submit the consolidated PDF, the Post-Conference Report and the article with its graphic, and list your actual expenses.',key);
+    notify(a.studentEmail,a,subject,(returned?'Your returned post-activity requirements ':'Your post-activity report and reimbursement requirements for '+a.conf.title+' ')+when+'. Submit the consolidated PDF, the Post-Activity Report and the article with its graphic, and list your actual expenses.',key);
     a.history.push({at:now(),by:'System',role:'system',action:'Automatic reminder',note:subject+' sent to '+a.studentName+' by email and in-app.',cls:''});
     n++;
   });
@@ -449,6 +451,12 @@ E.autoRemind=function(){
   return n;
 };
 E.markRead=function(email,id){db.notifs.forEach(n=>{if(n.to===email&&(!id||n.id===id))n.read=true});save()};
+/* rc.9: a message counts as seen once its reader opens the application (from the dashboard, the notice or the email link),
+   or once the dashboard has shown it. No reply is needed: the message notices are marked read and leave the dashboard. */
+E.seenMessages=function(actor,a){let ch=false;
+  a.comments.forEach(c=>{if(c.to&&c.to.indexOf(actor.email)>-1&&c.email!==actor.email&&(c.seen||[]).indexOf(actor.email)<0){(c.seen=c.seen||[]).push(actor.email);ch=true}});
+  db.notifs.forEach(n=>{if(n.to===actor.email&&n.appId===a.id&&n.kind==='msg'&&!n.read){n.read=true;ch=true}});
+  if(ch)save();};
 E.markViewed=function(actor,a,fileId){
   const f=Object.prototype.hasOwnProperty.call(db.files,fileId)?db.files[fileId]:null;if(!f||f.appId!==a.id)return;
   const k=actor.email+':'+fileId+':'+a.cycle+':'+(a.post.cycle||0);if(db.keys['view:'+k])return;db.keys['view:'+k]=1;
@@ -502,7 +510,7 @@ E.markViewed=function(actor,a,fileId){
   }
 
   /* ---------- run one action on the server ---------- */
-  const ACTIONS = new Set(['submit', 'endorse', 'approveGrant', 'returnApp', 'reject', 'comment', 'resubmit', 'submitPost', 'postReview', 'approveSummary', 'returnSummary', 'complete', 'remind', 'markRead', 'markViewed']);
+  const ACTIONS = new Set(['submit', 'endorse', 'approveGrant', 'returnApp', 'reject', 'comment', 'resubmit', 'submitPost', 'postReview', 'approveSummary', 'returnSummary', 'complete', 'remind', 'markRead', 'markViewed', 'seenMessages']);
   /* no typed text may be longer than this (the signature image and the article, which has its own limit, are the longest allowed) */
   /* every text is capped at 6000 characters; only the Dean's signature image (approveSummary, checked there) may be longer (security review, 4 Dec 2026) */
   const tooLong = (x, d = 0) => (typeof x === 'string' ? x.length > 6000 : !!x && typeof x === 'object' && (d >= 6 || Object.keys(x).some((k) => tooLong(x[k], d + 1))));
@@ -515,6 +523,7 @@ E.markViewed=function(actor,a,fileId){
     const a = byId(appId);
     if (!a || !mayView(actor, a)) return ERR('That application was not found.');
     if (name === 'markViewed') { E.markViewed(actor, a, args[0]); return OK; }
+    if (name === 'seenMessages') { E.seenMessages(actor, a); return OK; }
     const before = JSON.stringify(a), filesBefore = JSON.stringify(db.files);
     const r = E[name](actor, a, ...(name === 'remind' ? [] : args)); /* "auto" reminders come only from the server's own timer */
     if (r && r.err && !r.denied) { /* a failed action leaves nothing behind */

@@ -446,8 +446,9 @@ test('emails link to the application and carry the new privacy note; viewing a d
   const st = (await (await s.as(REYES).get('/api/state')).json()).state;
   const mail = st.outbox.find((m) => m.to === REYES);
   assert.ok(mail, 'the adviser is emailed');
-  assert.ok(mail.body.includes('Open the application in CCS Commons > CCS Student Conference Grant Support System:'), mail.body);
-  assert.match(mail.body, /https:\/\/\S+\/scgss\/#app-/, 'a direct link to the application');
+  assert.ok(mail.body.includes('Open the application in CCS Commons > CCS Student Grant Support:'), mail.body);
+  assert.match(mail.body, /https:\/\/\S+\/student-grants\/#app-/, 'a direct link to the application');
+  assert.match(mail.body, /CCS Student Grant Support: https:\/\/\S+\/student-grants\/\n/, 'a link to the site');
   assert.ok(mail.body.includes('This email contains personal information intended solely for the named recipient under the Data Privacy Act of 2012 (RA 10173).'));
   assert.ok(mail.body.includes('notify us at computerstudies@dlsu.edu.ph'));
   await s.as(REYES).act('markViewed', id, f.id);
@@ -516,4 +517,32 @@ test('reports: monthly counts what happened in the month; academic year counts t
   assert.equal(ay.byMonth.find((m) => m.key === 'Nov 2026').filed, 1);
   const old = R.reportData(apps, { kind: 'ay', ay: '2526' }, '2026-12-04');
   assert.equal(old.overdue.length, 1, 'C is past its 15-day deadline'); assert.equal(old.byLocation[0].key, 'NCR (Metro Manila)');
+});
+
+test('rc.9: other activities skip the publication details; messages count as seen without a reply', async (t) => {
+  const s = await boot(); t.after(s.close);
+  const maria = s.as(MARIA);
+  /* a competition needs no paper title or indexing, and none is stored */
+  const f = Object.assign(form(await maria.upload('c.pdf'), REYES), { etype: 'Competition', title: '', index: '' });
+  const r = await maria.act('submit', '', f); assert.equal(r.ok, true, JSON.stringify(r));
+  let st = (await (await maria.get('/api/state')).json()).state;
+  const a = st.apps.find((x) => x.id === r.result.appId);
+  assert.equal(a.paper.title, ''); assert.equal(a.conf.etype, 'Competition');
+  assert.deepEqual(R.reqApp('Competition'), ['Letter of acceptance or notification']);
+  assert.equal(R.reqApp('Conference').length, 3);
+  /* a conference still needs them */
+  const g = Object.assign(form(await maria.upload('d.pdf'), REYES), { title: '' });
+  assert.equal((await maria.act('submit', '', g)).ok, false);
+  assert.equal((await maria.act('submit', '', Object.assign(form(await maria.upload('e.pdf'), REYES), { etype: 'Party' }))).ok, false, 'unknown activity type');
+  /* a message: unread for the adviser until the application is opened, then read without any reply */
+  assert.equal((await maria.act('comment', a.id, 'Hello po', [], [REYES], null)).ok, true);
+  const reyes = s.as(REYES);
+  let rs = (await (await reyes.get('/api/state')).json()).state;
+  assert.equal(rs.notifs.filter((n) => n.appId === a.id && n.kind === 'msg' && !n.read).length, 1);
+  assert.equal((await reyes.act('seenMessages', a.id)).ok, true);
+  rs = (await (await reyes.get('/api/state')).json()).state;
+  assert.equal(rs.notifs.filter((n) => n.appId === a.id && n.kind === 'msg' && !n.read).length, 0, 'message notice read');
+  assert.deepEqual(rs.apps.find((x) => x.id === a.id).comments.slice(-1)[0].seen, [REYES]);
+  /* the other notices (the endorsement request) stay as they were */
+  assert.ok(rs.notifs.some((n) => n.appId === a.id && n.kind !== 'msg' && !n.read));
 });
