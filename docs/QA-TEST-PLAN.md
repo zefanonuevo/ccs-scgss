@@ -2,7 +2,7 @@
 
 Run this after every install or update, on the live VM or a test copy, with test accounts only. Record pass or fail and the date. A failed line blocks go-live.
 
-**You need:** two student accounts, one Thesis Adviser, the Chair of that student's department, the Associate Dean, the Dean, the Administrative Assistant and the System Administrator. Three small PDFs, one PNG or JPG graphic, a text of about 350 words, and one text file renamed to `fake.pdf`.
+**You need:** two student accounts, one Adviser, the Chair of that student's department, the Associate Dean, the Dean, the Administrative Assistant and the System Administrator. Three small PDFs, one PNG or JPG graphic, a text of about 350 words, and one text file renamed to `fake.pdf`.
 
 ## A. Install and access
 | # | Step | Expected |
@@ -89,7 +89,7 @@ Run this after every install or update, on the live VM or a test copy, with test
 | --- | --- | --- |
 | G1 | Open SCGSS signed out | "Site features and pages are enabled based on your user access permissions. Please sign in using your DLSU Google account." |
 | G2 | Application form, last step | The College's Data Privacy Notice in parts (What We Collect, Why We Collect It, …) and two tick boxes: consent, and acknowledging DLSU and CCS on materials |
-| G3 | Any notification email | Ends with "Open the application in CCS Commons > CCS Student Conference Grant Support System:", a link that opens that application after sign-in, and the new RA 10173 note |
+| G3 | Any notification email | Ends with "Open the application in CCS Commons > CCS Student Grant Support:", a link that opens that application after sign-in, and the new RA 10173 note |
 | G4 | Preview a PDF on Windows (Chrome and Edge) | Opens full page with no page sidebar; Close or Esc returns |
 | G5 | Verification screen: Full page. Dean: Read the full summary. Summary of Expenses tab: View full page | Each opens full page; inputs on the verification screen still work |
 | G6 | Application page with a grant | "Grant approved: ₱15,000.00 • Funding Source: … • The Administrative Assistant confirms actual expenses upon submission of receipts for reimbursement." Headings "Breakdown of Projected Expenses" and "Messages and Clarifications" |
@@ -112,9 +112,25 @@ Run this after every install or update, on the live VM or a test copy, with test
 | H6 | Phone, and iPad portrait as Administrative Assistant | A **Go to** menu with the grouped pages instead of the tab strip; choosing one opens it |
 | H7 | Phone and iPad: dashboard list, application history, post-activity expenses, verification | Labelled cards; nothing scrolls sideways except Tracking, Sheet, Roles and the printed form |
 | H8 | As a student, submit with a term or academic year changed to HTML (browser tools) | Refused: "Select the term from the list." |
-| H9 | Dean returns an application; student resubmits with a different Thesis Adviser | The application starts again from the new Thesis Adviser; earlier decisions cleared in the history |
+| H9 | Dean returns an application; student resubmits with a different Adviser | The application starts again from the new Adviser; earlier decisions cleared in the history |
 | H10 | Send 11 messages within an hour on one application | The 11th is refused with a "wait a while" message |
-| H11 | `curl -sI https://ccs.dlsu.edu.ph/scgss/` | Content-Security-Policy includes `form-action 'self'` and `base-uri 'none'` |
+| H11 | `curl -sI https://ccs.dlsu.edu.ph/student-grants/` | Content-Security-Policy includes `form-action 'self'` and `base-uri 'none'` |
+
+## I. Changes in 1.0.0-rc.9
+
+| # | Do | Expect |
+| --- | --- | --- |
+| I1 | Open https://ccs.dlsu.edu.ph/student-grants/ | The site opens; header "CCS Student Grant Support", v1.0.0-rc.9 |
+| I2 | Open an old link https://ccs.dlsu.edu.ph/scgss/#app-… from an earlier email | Redirected to /student-grants/ and the application opens |
+| I3 | Application form, step 1 | Headings Application Period, Student Information, Activity Details; labels Activity title, Type of activity, Activity location |
+| I4 | Type of activity: Competition, then Next | Goes straight to Breakdown of Projected Expenses; step 2 shown struck through; Back returns to step 1 |
+| I5 | Type of activity: Conference, then Next | Publication Details (paper title, type, indexing) |
+| I6 | Step 4 for a competition, then for a conference | Competition: letter of acceptance or notification only. Conference: also the paper (full text) and proof of indexing |
+| I7 | Send a message to an approver; approver opens the dashboard, then reloads | Banner "New message … Shown once; no reply needed" the first time; gone after; notice marked read |
+| I8 | Download the Summary of Expenses | PDF titled "Student Grant Support Summary of Expenses", with Type of Activity |
+| I9 | Any notification email | Ends with the link to the application and "CCS Student Grant Support: https://ccs.dlsu.edu.ph/student-grants/" |
+| I11 | Application form, application page, Summary of Expenses, emails | "Adviser", not "Thesis Adviser" (the privacy notice keeps its wording) |
+| I10 | Google Sheet after the next change | Values in the renamed columns (Activity, Type of activity, Activity location); no new duplicate columns |
 
 ## Automated tests
-`cd server && TEST_DATABASE_URL=postgres://user@127.0.0.1:5432/postgres npm test` needs a PostgreSQL test database. 26 tests (1.0.0-rc.8). They cover sign-in and roles, a whole application to filing, restart persistence, file access, the origin check, roles screen safeguards, signer overlaps, the public file list, the access list CSV, file ownership (a file can be attached only by its uploader, once), and the post-activity report (three uploads, article word limits, missing documents with an explanation, no Per diem, resubmission keeping earlier files, and the RFP email text), and the Dean's approval of the Summary of Expenses (no signature on the grant, approval only by the Dean with a PNG signature, return with remarks, no filing before approval), the upload limit and purge, text limits, rollback after an error, the rc.7 email link, privacy note and history change, the rc.8 security review checks (closed lists, re-routing on resubmit, message limits, PNG signatures, the app's Content-Security-Policy, 413), and the monthly and academic-year report figures. They do not cover the Google link, the privacy checks D5 and D8 to D10, or the layout.
+`cd server && TEST_DATABASE_URL=postgres://user@127.0.0.1:5432/postgres npm test` needs a PostgreSQL test database. 27 tests (1.0.0-rc.9). They cover sign-in and roles, a whole application to filing, restart persistence, file access, the origin check, roles screen safeguards, signer overlaps, the public file list, the access list CSV, file ownership (a file can be attached only by its uploader, once), and the post-activity report (three uploads, article word limits, missing documents with an explanation, no Per diem, resubmission keeping earlier files, and the RFP email text), and the Dean's approval of the Summary of Expenses (no signature on the grant, approval only by the Dean with a PNG signature, return with remarks, no filing before approval), the upload limit and purge, text limits, rollback after an error, the rc.7 email link, privacy note and history change, the rc.8 security review checks (closed lists, re-routing on resubmit, message limits, PNG signatures, the app's Content-Security-Policy, 413), and the monthly and academic-year report figures. They do not cover the Google link, the privacy checks D5 and D8 to D10, or the layout.

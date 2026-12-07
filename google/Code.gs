@@ -89,7 +89,7 @@ function sendEmail_(to, subject, body) {
   var domain = PropertiesService.getScriptProperties().getProperty('ALLOWED_DOMAIN');
   if (domain && String(to).toLowerCase().slice(-(domain.length + 1)) !== '@' + domain.toLowerCase()) return;
   // Sent from the Google account that owns this script (deploy it while signed in as computerstudies@dlsu.edu.ph).
-  MailApp.sendEmail(to, subject, body, { name: 'CCS Student Grants (SCGSS)', replyTo: 'computerstudies@dlsu.edu.ph' });
+  MailApp.sendEmail(to, subject, body, { name: 'CCS Student Grant Support', replyTo: 'computerstudies@dlsu.edu.ph' });
 }
 
 /** Run once from the editor to grant permissions. */

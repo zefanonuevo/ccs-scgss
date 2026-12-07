@@ -24,7 +24,38 @@ Numbering: **Major** (2.0) means how people work changes; **Minor** (1.1) means 
 
 # Versions
 
-## 1.0.0-rc.8 (4 Dec 2026 · Release candidate · current)
+## 1.0.0-rc.9 (7 Dec 2026 · Release candidate · current)
+
+College feedback of 7 Dec: the grant is not limited to conferences.
+
+**Name and address**
+- The system is now **CCS Student Grant Support**: header, page title, sign-in, emails (sender name too), the Summary of Expenses, reports and docs.
+- The site moves to **https://ccs.dlsu.edu.ph/student-grants/** (`APP_URL` default). `deploy/apache-app-scgss.conf` serves the new path and redirects `/scgss/…` there permanently, so old email links still open the application. Internal names (service, folder, database, Drive folder) are unchanged. Steps: `docs/DEPLOY.md`, "Moving the site to /student-grants/".
+- Every email ends with the link to the application and a line with the site address.
+
+**Application form**
+- "Conference" and "event" become **activity**: Activity Details, Activity title, Type of activity, Activity location, Post-Activity Report, and the same in lists, reports, the PDF, the Sheet columns and emails.
+- Type of activity **Conference** goes on to **Publication Details** (paper title, type, classification, indexing, co-authors). Any other type skips that step and goes straight to the **Breakdown of Projected Expenses**; no paper data is asked or stored. The step list shows the skipped step struck through.
+- **Requirements:** every activity needs the **letter of acceptance or notification**; a conference also needs the **copy of the paper (full text)** and the **proof of indexing** (Scopus, ISI or ASEAN Citation). The list on step 4 follows the type of activity.
+- The server refuses an unknown type of activity, and asks for the paper title and indexing only for a conference.
+
+**Adviser**
+- "Thesis Adviser" is now **Adviser** on every screen, email, report, the Summary of Expenses and the Sheet column. A Roles CSV may use "Adviser" or the old "Thesis Adviser". The Data Privacy Notice keeps its approved wording.
+
+**Headings**
+- Every page, section and card heading is in title case (Application Form, Student Information, Activity Details, Publication Details, Breakdown of Projected Expenses, Requirements and Attachment, Review Before Submitting, Approval History…). Field labels stay in sentence case. The verification checklist heading is now "Document Checklist" with its instruction below.
+
+**Messages**
+- A new message shows once at the top of the dashboard ("Shown once; no reply needed"). It counts as seen when the dashboard shows it or when the person opens the application (from the dashboard, a notice or the email link). Its notice is marked read. Replying is no longer needed to clear it. Other notices are not affected.
+
+**Summary of Expenses**
+- Titled **Student Grant Support Summary of Expenses**, on screen and in the PDF (download and print are PDF, `SOE-<ref>.pdf`). It shows the Type of Activity, and the Paper row only for a conference.
+
+**Not changed:** the Data Privacy Notice still says "conference and research paper details" (the College's approved wording, version `2026-12-04`); changing it needs the DPO and a new `PRIVACY_VERSION`.
+
+Tests: 27 (new: other activities skip the publication details, requirement lists, unknown type refused, messages seen without a reply; the email test checks the new links).
+
+## 1.0.0-rc.8 (4 Dec 2026 · Release candidate)
 
 Reports, grouped tabs, phone and tablet layout, and the fixes from the 4 Dec security review (code review and attack tests on a local copy).
 

@@ -10,7 +10,7 @@ Status: **Running on the CCS apps VM behind the portal (Nov 2026). The Google li
 
 The same in text:
 ```
-Browser -> Apache on the portal VM (https://ccs.dlsu.edu.ph/scgss/)  -- ProxyPass -->  apps VM, private address, port 3001 (service app@scgss)
+Browser -> Apache on the portal VM (https://ccs.dlsu.edu.ph/student-grants/)  -- ProxyPass -->  apps VM, private address, port 3001 (service app@scgss)
                                                                                       |-- PostgreSQL database app_scgss (this VM, 127.0.0.1:5432) and uploaded files in /srv/apps/scgss/data
                                                                                       |-- asks https://ccs.dlsu.edu.ph/api/me "who is signed in?" (forwards the browser's portal cookie)
                                                                                       '-- Google Apps Script (Sheet row, Drive copy, email) using GAS_URL and GAS_TOKEN
@@ -53,13 +53,13 @@ sudo systemctl enable --now app@scgss
 curl http://<apps-vm-private-ip>:3001/healthz        # prints ok
 ```
 
-**6. Apache on the portal VM:** copy `deploy/apache-app-scgss.conf` to `/etc/apache2/conf-available/app-scgss.conf`, put in the apps VM's private address, add `IncludeOptional conf-available/app-scgss.conf` **inside the portal's HTTPS virtual host, after the `ProxyPass /.well-known/ !` line and above** `ProxyPass / ...` (in `/etc/apache2/sites-available/ccs-portal.conf`; the include also sets a Content-Security-Policy for `/scgss/` that allows `blob:` previews), then `sudo apache2ctl configtest && sudo systemctl reload apache2`. Take a Proxmox snapshot first; the portal is production.
+**6. Apache on the portal VM:** copy `deploy/apache-app-scgss.conf` to `/etc/apache2/conf-available/app-scgss.conf`, put in the apps VM's private address, add `IncludeOptional conf-available/app-scgss.conf` **inside the portal's HTTPS virtual host, after the `ProxyPass /.well-known/ !` line and above** `ProxyPass / ...` (in `/etc/apache2/sites-available/ccs-portal.conf`; the include also sets a Content-Security-Policy for `/student-grants/` that allows `blob:` previews), then `sudo apache2ctl configtest && sudo systemctl reload apache2`. Take a Proxmox snapshot first; the portal is production.
 
 **7. Roles:** staff are loaded from the access list CSV (lines `Role,email`, and for each Department Chair a third column with the department: DCT, DST or DIT). Copy the file to the apps VM (do not commit it: the repository is public) and run:
 ```
 sudo -u app_scgss bash -c 'set -a; . /etc/apps/scgss.env; node /srv/apps/scgss/current/server/users.js import /tmp/scgss-access.csv'
 ```
-One role per person: if someone is on the list more than once, the highest role wins (Dean, Associate Dean, Department Chair, Administrative Assistant, Thesis Adviser). A Chair can still be chosen as a Thesis Adviser. Names are made from the email; fix them on the **Roles** tab. Re-running the import is safe.
+One role per person: if someone is on the list more than once, the highest role wins (Dean, Associate Dean, Department Chair, Administrative Assistant, Adviser). A Chair can still be chosen as an Adviser. Names are made from the email; fix them on the **Roles** tab. Re-running the import is safe.
 - **Students** with an email like `juan_dela_cruz@dlsu.edu.ph` (underscores, no dot) are added as Students on their first sign-in (`AUTO_STUDENTS=on`). Switch one off on the Roles tab and they stay off.
 - **Staff** with an email like `maria.delacruz@dlsu.edu.ph` (a dot) must be on the list, or they get 403.
 - **Degrees and chairs:** 10 degrees (BSCS-CSE, BSCS-NIS, BSCS-ST, BSDS, BSINFSC, BSIS, BSIET-AD, BSIET-GD, BSIT, BSMSCS) belong to three departments: DCT (BSCS-CSE, BSCS-NIS), DST (BSCS-ST, BSDS, BSIET-AD, BSIET-GD, BSMSCS), DIT (BSINFSC, BSIS, BSIT). An application goes to the chair of its degree's department. The table is in `shared/rules.js`.
@@ -103,7 +103,7 @@ Applications cannot be submitted until the Dean, Associate Dean and the chair of
 - Confirm the VM disk is encrypted and that MFA is on for the portal and the computerstudies@dlsu.edu.ph account (see `docs/DATA-PRIVACY.md`, section 9).
 
 ## Check after install
-- Signed out: `/scgss/` shows "Sign in to the CCS portal first". A DLSU account with no row shows "Your account is not set up yet" (403).
+- Signed out: `/student-grants/` shows "Sign in to the CCS portal first". A DLSU account with no row shows "Your account is not set up yet" (403).
 - Roles tab works for the System Administrator and is refused for everyone else.
 - A test application goes from student to Dean to the Administrative Assistant and is filed with an RFP number.
 - The Google test in step 4a returns `{"ok":true}`, the email arrives from CCS Student Grants (SCGSS), and the test application shows in the Sheet and Drive.
@@ -115,11 +115,38 @@ Applications cannot be submitted until the Dean, Associate Dean and the chair of
 2. `cd /srv/apps/scgss/current && sudo bash deploy/setup-scgss.sh` (pulls, installs, keeps your settings).
 3. `sudo systemctl restart app@scgss`, then `sudo systemctl status app@scgss --no-pager` must say `active (running)`.
 4. `curl http://<apps-vm-private-ip>:3001/healthz` must print `ok`. Use the private address from `HOST` in `/etc/apps/scgss.env`: the service does not listen on `localhost`, so `curl http://localhost:3001/healthz` is expected to fail.
-5. Open https://ccs.dlsu.edu.ph/scgss/ and press Ctrl+F5. The version tag in the header must match `CHANGELOG.md`.
+5. Open https://ccs.dlsu.edu.ph/student-grants/ and press Ctrl+F5. The version tag in the header must match `CHANGELOG.md`.
 6. Read the release's "Check after updating" note in `CHANGELOG.md`, if it has one, and run the QA lines for what changed (`docs/QA-TEST-PLAN.md`). For 1.0.0-rc.4 run the file check in `docs/DATABASE.md`; for 1.0.0-rc.5 run B9 to B9h, B10, B13 and C1a.
 7. Delete the copy from step 1 once the update is confirmed: `sudo rm /var/backups/app_scgss-before-update.dump`.
 
 **Going back** if an update misbehaves: `git log --oneline -5` on the VM, `sudo git checkout <previous commit>`, `sudo systemctl restart app@scgss`. New releases only add tables or columns, so older code still starts. If data was damaged, restore the nightly backup (see step 8) after one restore test.
+
+## Moving the site to /student-grants/ (1.0.0-rc.9, once)
+
+The site moves from `https://ccs.dlsu.edu.ph/scgss/` to `https://ccs.dlsu.edu.ph/student-grants/`. Only the address and the name people see change. The VM, service (`app@scgss`), folder (`/srv/apps/scgss`), database (`app_scgss`), Sheet and Drive folder keep their names. The old address keeps working: it redirects to the new one, including links in emails sent before the move.
+
+Do the steps in this order. Steps 1 to 3 are on the apps VM `ccs-web-scgss`; step 4 is on the portal VM `ccs-portal-website`.
+
+1. **Database copy:** `sudo bash -c 'umask 077; sudo -u postgres pg_dump -Fc app_scgss > /var/backups/app_scgss-before-rc9.dump'`
+2. **Update the app** (as in Updating): `cd /srv/apps/scgss/current && sudo bash deploy/setup-scgss.sh`.
+3. **Email links:** `sudo grep -n '^APP_URL' /etc/apps/scgss.env`.
+   - No line: nothing to do (the default is now `https://ccs.dlsu.edu.ph/student-grants/`).
+   - A line with `/scgss/`: change it with `sudo sed -i 's#^APP_URL=.*#APP_URL=https://ccs.dlsu.edu.ph/student-grants/#' /etc/apps/scgss.env`.
+   Then `sudo systemctl restart app@scgss`, `sleep 5`, `curl http://10.50.0.2:3001/healthz` (prints `ok`).
+4. **Apache, on the portal VM** (take a Proxmox snapshot first):
+   - Back up: `sudo cp /etc/apache2/conf-available/app-scgss.conf /etc/apache2/conf-available/app-scgss.conf.bak-rc8`
+   - Replace the file with `deploy/apache-app-scgss.conf` from the repo, then put the apps VM's private address in: `sudo sed -i 's/APPS-VM-PRIVATE-IP/10.50.0.2/g' /etc/apache2/conf-available/app-scgss.conf`
+   - `sudo apache2ctl configtest && sudo systemctl reload apache2`
+   - The include line in `ccs-portal.conf` does not change.
+5. **Check:**
+   - `curl -sI https://ccs.dlsu.edu.ph/student-grants/ | head -1` gives `200`.
+   - `curl -sI https://ccs.dlsu.edu.ph/scgss/ | grep -i '^location'` gives `/student-grants/`.
+   - In a browser, an old email link `…/scgss/#app-…` opens the application at the new address.
+6. **CCS Commons tile:** change the tile's link on the CCS portal to `https://ccs.dlsu.edu.ph/student-grants/` and its name to **CCS Student Grant Support**.
+7. **Google Sheet headers:** before the next application changes, rename these header cells in the Applications sheet so new values land in the same columns: `Thesis Adviser` → `Adviser`, `Conference` → `Activity`, `Event type` → `Type of activity`, `Event location` → `Activity location`, `Article: conference title` → `Article: activity title`, `Article: conference date` → `Article: activity date`, `Article: conference location` → `Article: activity location`. (A header that is not renamed is added again as a new column at the end.)
+8. **Apps Script:** paste the new `google/Code.gs` (the email sender name is now "CCS Student Grant Support") and deploy a new version.
+
+**Going back:** restore `app-scgss.conf.bak-rc8` and reload Apache, then check out the previous commit as in Updating.
 
 ## Troubleshooting (problems met in the first rollout)
 | Symptom | Cause and fix |

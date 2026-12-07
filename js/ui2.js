@@ -15,13 +15,13 @@ R.track=function(){
   const all=D().apps,keys=Array.from(new Set(all.map(a=>a.key))).sort();
   const list=all.filter(a=>C.matches(a,TF.q)&&(!TF.g||C.info(a).group===TF.g)&&(!TF.p||a.program===TF.p)&&(!TF.k||a.key===TF.k)&&(!TF.f||C.fundsOf(a).toLowerCase().indexOf(TF.f.toLowerCase())>-1));
   $('#trackBody').innerHTML='<div class="screen"><div class="screen-bar"><b>All applications</b><span class="mono">Role: '+esc(u().label)+'</span></div><div class="screen-body">'+
-   '<div class="row"><div class="field"><label for="t_q">Search</label><input id="t_q" type="search" value="'+esc(TF.q)+'" placeholder="Reference, student, conference, program"></div>'+
+   '<div class="row"><div class="field"><label for="t_q">Search</label><input id="t_q" type="search" value="'+esc(TF.q)+'" placeholder="Reference, student, activity, program"></div>'+
    '<div class="field"><label for="t_g">Stage</label><select id="t_g"><option value="">All</option>'+[['pending','In approval'],['returned','Returned'],['approved','Approved, report due'],['post','Report or reimbursement'],['completed','Completed'],['rejected','Rejected']].map(g=>opt(g[0],g[1],TF.g===g[0])).join('')+'</select></div>'+
    '<div class="field"><label for="t_p">Degree program</label><select id="t_p"><option value="">All</option>'+C.PROGRAMS.map(p=>opt(p[0],p[0],TF.p===p[0])).join('')+'</select></div>'+
    '<div class="field"><label for="t_k">AY and term</label><select id="t_k"><option value="">All</option>'+keys.map(k=>opt(k,k,TF.k===k)).join('')+'</select></div>'+
    '<div class="field"><label for="t_f">Funding source contains</label><input id="t_f" type="search" value="'+esc(TF.f)+'" placeholder="Any funding source"></div></div>'+
    '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><span class="muted">'+list.length+' of '+all.length+' applications</span><button class="btn sec sm" data-act="trkcsv">Export filtered rows (CSV)</button></div>'+
-   (list.length?'<div class="tbl"><table><thead><tr><th>Reference</th><th>Student</th><th>Conference</th><th>Stage</th><th>Next action by</th><th>Funding</th><th class="r">Approved (₱)</th><th>RFP</th><th>Updated</th></tr></thead><tbody>'+
+   (list.length?'<div class="tbl"><table><thead><tr><th>Reference</th><th>Student</th><th>Activity</th><th>Stage</th><th>Next action by</th><th>Funding</th><th class="r">Approved (₱)</th><th>RFP</th><th>Updated</th></tr></thead><tbody>'+
    list.sort((a,b)=>b.updated-a.updated).map(a=>{const i=C.info(a);return '<tr><td><button class="lnk mono" data-open="'+a.id+'">'+esc(a.ref)+'</button></td><td>'+esc(a.studentName)+' <span class="muted">· '+a.program+'</span></td><td>'+esc(a.conf.title)+'</td><td><span class="pill '+i.cls+'">'+esc(i.label)+'</span></td><td>'+esc(i.by)+(i.who&&a.status==='pending'?'<div class="muted">'+esc(i.who)+'</div>':'')+'</td><td>'+(C.fundsOf(a)?esc(C.fundsOf(a)):'<span class="muted">Not yet set</span>')+'</td><td class="r num">'+(a.grant?money(a.grant.total):'–')+'</td><td class="mono">'+(a.report?esc(a.report.rfp):'–')+'</td><td class="mono muted">'+fmtT(a.updated).slice(5)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty-note">No applications match these filters.</div>')+'</div></div>';
 };
 document.addEventListener('input',e=>{const m={t_q:'q',t_g:'g',t_p:'p',t_k:'k',t_f:'f'};if(m[e.target.id]){TF[m[e.target.id]]=e.target.value;const p=e.target.selectionStart;R.track();const el=$('#'+e.target.id);if(el){el.focus();try{el.setSelectionRange(p,p)}catch(x){}}}});
@@ -35,7 +35,7 @@ R.verify=function(){
   if(C.verifySel){VS.sel=C.verifySel;C.verifySel=null}
   const list=all.filter(f[VS.f]);
   $('#verifyBody').innerHTML='<div class="kpis chips">'+[['submitted','For verification'],['returned','Returned to student'],['dean','With the Dean'],['verified','Approved by the Dean'],['all','All reports']].map(c=>'<button type="button" class="kpi" data-act="vfilter" data-f="'+c[0]+'" aria-pressed="'+(VS.f===c[0])+'"><b>'+all.filter(f[c[0]]).length+'</b><span>'+c[1]+'</span></button>').join('')+'</div>'+
-   '<div class="card" style="margin-top:14px">'+(list.length?'<div class="tbl"><table class="stk"><thead><tr><th>Reference</th><th>Student</th><th>Conference</th><th class="r">Grant (₱)</th><th class="r">Listed (₱)</th><th>Report</th><th></th></tr></thead><tbody>'+list.map(a=>'<tr'+(a.id===VS.sel?' class="sel"':'')+'><td class="mono">'+esc(a.ref)+'</td><td>'+esc(a.studentName)+'</td><td>'+esc(a.conf.title)+'</td><td class="r num">'+money(a.grant.total)+'</td><td class="r num">'+money(a.post.claimedTotal)+'</td><td>'+(C.info(a).label)+'</td><td><button class="btn sm" data-act="vopen" data-id="'+a.id+'">Open</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty-note">No reports in this list.</div>')+'</div><div id="vpanel" style="margin-top:14px"></div>';
+   '<div class="card" style="margin-top:14px">'+(list.length?'<div class="tbl"><table class="stk"><thead><tr><th>Reference</th><th>Student</th><th>Activity</th><th class="r">Grant (₱)</th><th class="r">Listed (₱)</th><th>Report</th><th></th></tr></thead><tbody>'+list.map(a=>'<tr'+(a.id===VS.sel?' class="sel"':'')+'><td class="mono">'+esc(a.ref)+'</td><td>'+esc(a.studentName)+'</td><td>'+esc(a.conf.title)+'</td><td class="r num">'+money(a.grant.total)+'</td><td class="r num">'+money(a.post.claimedTotal)+'</td><td>'+(C.info(a).label)+'</td><td><button class="btn sm" data-act="vopen" data-id="'+a.id+'">Open</button></td></tr>').join('')+'</tbody></table></div>':'<div class="empty-note">No reports in this list.</div>')+'</div><div id="vpanel" style="margin-top:14px"></div>';
   if(VS.sel&&D().apps.some(a=>a.id===VS.sel))panel(D().apps.find(a=>a.id===VS.sel));
 };
 ACT.vfilter=t=>{VS.f=t.dataset.f;VS.sel=null;R.verify()};
@@ -52,11 +52,11 @@ function panel(a){
      '<td><input class="vf" type="text" maxlength="80" value="'+esc(w&&w.fund?w.fund:a.grant.fund)+'" placeholder="Funding source" aria-label="Funding source for '+esc(l.type)+'" style="width:100%"'+dis+'></td><td><input class="vw" value="'+esc(w&&w.why||'')+'" aria-label="Remarks for '+esc(l.type)+'" style="width:100%"'+dis+'></td></tr>'}).join('');
   $('#vpanel').innerHTML='<div class="screen"><div class="screen-bar"><b>'+esc(a.ref)+' · '+esc(a.studentName)+'</b><span style="display:flex;gap:8px;align-items:center"><span class="mono">'+(ro?'Read only':'Role: Administrative Assistant')+'</span><button type="button" class="btn sm sec" data-act="vfull">'+($('#vpanel').classList.contains('is-full')?'Exit full page':'Full page')+'</button></span></div><div class="screen-body">'+
    '<div class="kpis"><div class="kpi"><b>₱'+money(a.grant.total)+'</b><span>Total amount of grant approved by the Dean</span></div><div class="kpi"><b>₱'+money(p.claimedTotal)+'</b><span>Listed by the student</span></div><div class="kpi"><b id="vs_appr">₱0</b><span>Approved for reimbursement</span></div><div class="kpi"><b id="vs_left">₱0</b><span>Left of the grant</span></div></div>'+
-   '<div class="grid g2" style="margin-top:12px"><dl class="who"><dt>Conference</dt><dd>'+esc(a.conf.title)+'</dd><dt>Program</dt><dd>'+a.program+' · '+esc(a.studentName)+'</dd><dt>Report</dt><dd>Version '+p.cycle+' · submitted '+fmtT(p.submittedAt)+'</dd></dl>'+
+   '<div class="grid g2" style="margin-top:12px"><dl class="who"><dt>Activity</dt><dd>'+esc(a.conf.title)+'</dd><dt>Program</dt><dd>'+a.program+' · '+esc(a.studentName)+'</dd><dt>Report</dt><dd>Version '+p.cycle+' · submitted '+fmtT(p.submittedAt)+'</dd></dl>'+
    '<div>'+(p.missingNote?'<div class="callout">Student\'s explanation for documents not in the PDF: '+esc(p.missingNote)+'</div>':'')+(v&&p.status==='returned'?'<div class="callout">Returned: '+esc(v.overall)+'</div>':'')+(p.deanReturn&&p.status==='submitted'?'<div class="callout warn"><b>Returned by the Dean</b> ('+esc(p.deanReturn.by)+', '+fmtT(p.deanReturn.at)+'): '+esc(p.deanReturn.note)+'</div>':'')+(legacy?'<div class="callout">Verified before the Dean\'s approval step was added. Send the summary to the Dean to get it approved and signed.</div>':'')+'</div></div>'+
    '<h3>Documents</h3>'+C.docsHTML(a,true)+
-   '<h3>Checklist: tick each item you verified (1 to 6 are in the consolidated PDF, in order), or flag it to return to the student</h3><div class="tbl"><table class="stk"><thead><tr><th>Item</th><th>Student says</th><th>Verified</th><th>Return</th><th>Remarks, changes or corrections</th></tr></thead><tbody>'+docRows+'</tbody></table></div>'+
-   '<h3>Reimbursement per item</h3><p class="muted">Check each expense against its receipt or invoice in the PDF. You can correct the OR or invoice number, the merchant name, the amount and the funding source, and add a remark for each item.</p><div class="tbl"><table class="stk"><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant</th><th class="r">Listed (₱)</th><th class="r">Approved (₱)</th><th>Funding source</th><th>Remarks</th></tr></thead><tbody>'+itemRows+'</tbody><tfoot><tr><th colspan="3">Total · grant ₱'+money(a.grant.total)+'</th><th class="r num">'+money(p.claimedTotal)+'</th><th class="r num" id="va_total">0</th><th colspan="2" id="va_note" class="muted" style="text-transform:none;letter-spacing:0;font-weight:400"></th></tr></tfoot></table></div>'+
+   '<h3>Document Checklist</h3><p class="muted">Tick each item you verified (1 to 6 are in the consolidated PDF, in order), or flag it to return to the student.</p><div class="tbl"><table class="stk"><thead><tr><th>Item</th><th>Student says</th><th>Verified</th><th>Return</th><th>Remarks, changes or corrections</th></tr></thead><tbody>'+docRows+'</tbody></table></div>'+
+   '<h3>Reimbursement per Item</h3><p class="muted">Check each expense against its receipt or invoice in the PDF. You can correct the OR or invoice number, the merchant name, the amount and the funding source, and add a remark for each item.</p><div class="tbl"><table class="stk"><thead><tr><th>Expense</th><th>OR or invoice no.</th><th>Merchant</th><th class="r">Listed (₱)</th><th class="r">Approved (₱)</th><th>Funding source</th><th>Remarks</th></tr></thead><tbody>'+itemRows+'</tbody><tfoot><tr><th colspan="3">Total · grant ₱'+money(a.grant.total)+'</th><th class="r num">'+money(p.claimedTotal)+'</th><th class="r num" id="va_total">0</th><th colspan="2" id="va_note" class="muted" style="text-transform:none;letter-spacing:0;font-weight:400"></th></tr></tfoot></table></div>'+
    (p.article?'<div class="card" style="margin-top:12px">'+C.articleHTML(a)+'</div>':'')+clarifyHTML(a)+
    '<div class="field"><label for="v_overall">Overall remarks</label><textarea id="v_overall" rows="2"'+dis+'>'+esc(v&&v.overall||'')+'</textarea></div><div class="msg" id="v_msg" style="color:var(--bad);font-size:12px"></div>'+
    (edit?'<p class="muted">When all three requirements are verified and the amounts are final, send the validated Summary of Expenses to the Dean. It can be downloaded or printed only after the Dean approves and signs it.</p><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" data-act="vverify">Verify and send the summary to the Dean</button>'+(legacy?'':'<button class="btn warn" data-act="vreturn">Return to student</button><button class="btn sec" data-act="vsave">Save progress</button>')+'</div>'
@@ -101,10 +101,10 @@ ACT.vverify=()=>vDo('verify','Verified and sent to the Dean for approval. The st
 ACT.vreturn=()=>vDo('return','Returned to the student with the requirements to clarify.');
 ACT.vsave=()=>vDo('save','Progress saved.');
 
-/* ---------- Student Conference Grant Summary of Expenses ---------- */
+/* ---------- Student Grant Support Summary of Expenses ---------- */
 const FAO='FAO';
 const dShort=ts=>fmtD(fmtT(ts).slice(0,10));
-/* an endorser appears with the date they endorsed. If the same person already endorsed as the Thesis Adviser, the repeated step shows that date and says so. */
+/* an endorser appears with the date they endorsed. If the same person already endorsed as the Adviser, the repeated step shows that date and says so. */
 function signInfo(a,r){
   const d=a.decisions[r];if(!d)return '';
   if(d.d==='skipped'&&d.inPlace)return 'Not required: approves the grant in the Dean\'s place';
@@ -127,17 +127,17 @@ function soeSigner(a){
 function endorseCells(a){
   return ['adviser','chair','assoc'].map(r=>({label:CH[r].label,name:C.nameOf(a.route[r]),when:signInfo(a,r)||'–'})).concat([{label:apprLabel(a),name:a.grant.by,when:'Approved on '+dShort(a.grant.at)}]);
 }
-/* The Student Conference Grant Summary of Expenses, laid out as the College's form (template received 19 Nov 2026) */
+/* The Student Grant Support Summary of Expenses (renamed rc.9), laid out as the College's form (template received 19 Nov 2026) */
 function reportHTML(a){
   const p=a.post,v=p.verify,g=a.grant,items=rptItems(a),sg=soeSigner(a),ec=endorseCells(a);
   return '<div class="paper" id="rptPaper">'+
-   '<div class="rp-head"><div class="rp-brand"><img class="rp-logo" src="img/ccs-logo.png" alt="College of Computer Studies"><div><p class="rp-org">De La Salle University · College of Computer Studies</p><h3>Student Conference Grant</h3><p class="rp-sub">Summary of Expenses</p></div></div>'+(a.report?'<div class="rp-no"><span>Filed at FAO '+dShort(a.report.at)+'</span><span>RFP '+esc(a.report.rfp)+'</span></div>':'')+'</div>'+
+   '<div class="rp-head"><div class="rp-brand"><img class="rp-logo" src="img/ccs-logo.png" alt="College of Computer Studies"><div><p class="rp-org">De La Salle University · College of Computer Studies</p><h3>Student Grant Support Summary of Expenses</h3></div></div>'+(a.report?'<div class="rp-no"><span>Filed at FAO '+dShort(a.report.at)+'</span><span>RFP '+esc(a.report.rfp)+'</span></div>':'')+'</div>'+
    '<table class="rp"><tr><th>Application Reference<br><span class="muted2">(for CCS use)</span></th><td class="mono">'+esc(a.ref)+'</td><th>Academic Year, Term</th><td>'+esc(C.ayLabel(a.ay).replace('–','-')+', '+a.term.replace('Term','Term '))+'</td></tr>'+
    '<tr><th>Student</th><td>'+esc(a.studentName)+'</td><th>ID Number • Program</th><td>'+esc(a.sid)+' • '+a.program+'</td></tr>'+
-   '<tr><th>Thesis Adviser</th><td>'+esc(C.nameOf(a.route.adviser))+'</td><th>Location Category</th><td>'+esc(C.regionLabel(a.conf.scope))+'</td></tr>'+
-   '<tr><th>Conference Title</th><td>'+esc(a.conf.title)+'</td><th>Conference Organizer</th><td>'+esc(a.conf.org)+'</td></tr>'+
+   '<tr><th>Adviser</th><td>'+esc(C.nameOf(a.route.adviser))+'</td><th>Location Category</th><td>'+esc(C.regionLabel(a.conf.scope))+'</td></tr>'+
+   '<tr><th>Activity Title</th><td>'+esc(a.conf.title)+'</td><th>Organizer</th><td>'+esc(a.conf.org)+'</td></tr>'+
    '<tr><th>Dates</th><td>'+esc(fmtD(a.conf.start)+' to '+fmtD(a.conf.end))+'</td><th>Venue</th><td>'+esc(a.conf.venue)+'</td></tr>'+
-   '<tr><th>Paper</th><td colspan="3">'+esc(a.paper.title)+' ('+esc(a.paper.ptype)+', '+esc(a.paper.index)+')</td></tr></table>'+
+   (a.paper&&a.paper.title?'<tr><th>Paper</th><td colspan="3">'+esc(a.paper.title)+' ('+esc(a.paper.ptype)+', '+esc(a.paper.index)+')</td></tr>':'')+'<tr><th>Type of Activity</th><td colspan="3">'+esc(a.conf.etype)+'</td></tr></table>'+
    '<table class="rp" style="margin-top:10px"><tr><th>Total Approved Grant</th><td class="r"><b>'+PHP(g.total)+'</b></td><th>Funding Source</th><td>'+esc(g.fund)+'</td></tr></table>'+
    '<p class="rp-h">Endorsements and Approval</p><table class="rp rp-sign"><tr>'+ec.map(c=>'<th>'+esc(c.label)+'</th>').join('')+'</tr><tr>'+ec.map(c=>'<td><b>'+esc(c.name)+'</b><br><span class="muted2">'+esc(c.when)+'</span></td>').join('')+'</tr></table>'+
    '<p class="rp-h">Summary of Expenses</p><table class="rp"><tr><th>#</th><th>Expense</th><th>OR or Invoice No.</th><th>Merchant</th><th class="r">Approved Amount (PHP)</th><th>Funding Source</th></tr>'+
@@ -145,7 +145,7 @@ function reportHTML(a){
    '<tr><th colspan="4">Total Approved Amount for Reimbursement</th><th class="r">'+PHP(v.total)+'</th><th></th></tr></table>'+
    '<table class="rp rp-sign" style="margin-top:14px"><tr><td><b>Prepared by:</b><div class="sigspace"></div><b>'+esc(v.by)+'</b><br>Administrative Assistant<br><span class="muted2">'+dShort(v.at)+'</span></td>'+
    '<td><b>Verified and Approved by:</b><div class="sigspace">'+(p.status==='dean'?'<span class="muted2">Awaiting the Dean\'s signature</span>':/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(sg.sig||'')?'<img class="sigimg" src="'+esc(sg.sig)+'" alt="Signature of '+esc(sg.name)+'">':'')+'</div><b>'+esc(sg.name)+'</b><br>'+esc(sg.title)+'<br><span class="muted2">'+(p.status==='dean'?'Not yet approved':dShort(sg.at))+'</span></td></tr></table>'+
-   '<p class="rp-foot">Generated '+fmtT(Date.now())+' from the CCS Student Conference Grant Support System.</p></div>';
+   '<p class="rp-foot">Generated '+fmtT(Date.now())+' from CCS Student Grant Support.</p></div>';
 }
 C.reportHTML=reportHTML;
 /* The downloaded Summary of Expenses: real text, complete borders and the Dean's signature image */
@@ -157,18 +157,18 @@ async function reportPdf(a){
   const tx=logo?P.M+logo.w+12:P.M,top=30;
   if(logo)doc.image(logo,P.M,top,logo.w,logo.h);
   doc.text('DE LA SALLE UNIVERSITY · COLLEGE OF COMPUTER STUDIES',tx,top+10,8,true,GREEN);
-  doc.text('Student Conference Grant',tx,top+28,15,true);
-  doc.text('Summary of Expenses',tx,top+46,12,false);
+  doc.text('Student Grant Support Summary of Expenses',tx,top+30,15,true);
   if(a.report){const r='Filed at FAO '+dShort(a.report.at)+'  ·  RFP '+a.report.rfp;doc.text(r,P.W-P.M-P.tw(r,7.5,false),top+10,7.5,false,[0.4,0.4,0.4])}
   doc.y=Math.max(top+(logo?logo.h:0),top+52)+14;
   const T=(t,o)=>Object.assign({t,b:true,fill:GREY},o||{}),c4=[110,152,100,153.3];
   doc.table(c4,[
     [T('Application Reference\n(for CCS use)'),a.ref,T('Academic Year, Term'),C.ayLabel(a.ay)+', '+a.term.replace('Term','Term ')],
     [T('Student'),a.studentName,T('ID Number • Program'),a.sid+' • '+a.program],
-    [T('Thesis Adviser'),C.nameOf(a.route.adviser),T('Location Category'),C.regionLabel(a.conf.scope)],
-    [T('Conference Title'),a.conf.title,T('Conference Organizer'),a.conf.org],
+    [T('Adviser'),C.nameOf(a.route.adviser),T('Location Category'),C.regionLabel(a.conf.scope)],
+    [T('Activity Title'),a.conf.title,T('Organizer'),a.conf.org],
     [T('Dates'),fmtD(a.conf.start)+' to '+fmtD(a.conf.end),T('Venue'),a.conf.venue],
-    [T('Paper'),{t:a.paper.title+' ('+a.paper.ptype+', '+a.paper.index+')',span:3}]]);
+    ...(a.paper&&a.paper.title?[[T('Paper'),{t:a.paper.title+' ('+a.paper.ptype+', '+a.paper.index+')',span:3}]]:[]),
+    [T('Type of Activity'),{t:a.conf.etype||'',span:3}]]);
   doc.gap(8);
   doc.table(c4,[[T('Total Approved Grant'),{t:PHP(g.total),b:true},T('Funding Source'),g.fund]]);
   doc.gap(12);doc.block('Endorsements and Approval',10.5,true);doc.gap(2);
@@ -187,7 +187,7 @@ async function reportPdf(a){
     [{t:v.by,b:true},{t:sg.name,b:true}],
     ['Administrative Assistant',sg.title],
     [dShort(v.at),dShort(sg.at)]],{size:9});
-  doc.gap(8);doc.block('Generated '+fmtT(Date.now())+' from the CCS Student Conference Grant Support System.',7.5,false,[0.4,0.4,0.4]);
+  doc.gap(8);doc.block('Generated '+fmtT(Date.now())+' from CCS Student Grant Support.',7.5,false,[0.4,0.4,0.4]);
   return doc.finish();
 }
 /* the summary can be generated only after the Dean approves it (or, for a report filed before rc.6, once filed) */
@@ -207,7 +207,7 @@ R.rpt=function(){
   $('#rptBody').innerHTML=wait+'<div class="row" style="max-width:640px"><div class="field"><label for="r_sel">Application</label><select id="r_sel">'+list.map(x=>opt(x.id,x.ref+' · '+x.studentName+' · ₱'+money(x.post.verify.total)+(x.report?' · RFP '+x.report.rfp:''),x.id===a.id)).join('')+'</select></div></div>'+
    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><button class="btn" data-act="rdl" data-id="'+a.id+'">Download the Summary of Expenses</button><button class="btn sec" data-act="rprint" data-id="'+a.id+'">Print</button><button class="btn sec" data-act="soeview" data-id="'+a.id+'">View full page</button></div>'+
    (a.status==='completed'?'<div class="callout ok">Filed at the '+FAO+' as '+esc(a.report.no)+' on '+fmtT(a.report.at)+' by '+esc(a.report.by)+'. <b>RFP: '+esc(a.report.rfp)+'.</b> The student was emailed to check the status at Window A or B, Finance Office, St. La Salle Hall, in about 5 to 10 business days, and to bring the original receipts or invoices.</div>':
-    u().role==='admin'?'<div class="card" style="margin:10px 0"><h4>Mark as filed at the '+FAO+'</h4><p class="muted">After the Summary of Expenses is submitted to the '+FAO+', record the RFP number here. The student is then emailed with the RFP number and where to check the status.</p>'+
+    u().role==='admin'?'<div class="card" style="margin:10px 0"><h4>Mark as Filed at the '+FAO+'</h4><p class="muted">After the Summary of Expenses is submitted to the '+FAO+', record the RFP number here. The student is then emailed with the RFP number and where to check the status.</p>'+
       '<div class="row" style="max-width:420px;margin-top:8px"><div class="field"><label for="r_rfp">RFP number</label><input id="r_rfp" maxlength="40" autocomplete="off"></div></div><div class="msg" id="r_msg" style="color:var(--bad);font-size:12px"></div><button class="btn" style="margin-top:8px" data-act="rfile">Mark filed at '+FAO+' and notify the student</button></div>':'<div class="callout">Waiting for the Administrative Assistant to record the RFP.</div>')+reportHTML(a);
 };
 document.addEventListener('change',e=>{if(e.target.id==='r_sel'){state.rpt=e.target.value;R.rpt()}});
@@ -255,7 +255,7 @@ R.reports=function(){
      grp('Month by month','August to July. Each figure is counted in the month it happened.',rpTable(['Month','Received','Grants','Granted ₱','Reimbursed ₱','Filed'],d.byMonth.map(r=>[esc(r.key),String(r.received),String(r.granted),r.amt,r.reimbursed,String(r.filed)]))))+
    '<div class="grid g2" style="align-items:start">'+
      grp('Grants by degree program','Grants the Dean approved in this period.',rpTable(['Degree','Grants','Granted ₱'],kv(d.byDegree).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
-     grp('Grants by event location','',rpTable(['Location','Grants','Granted ₱'],kv(d.byLocation).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
+     grp('Grants by activity location','',rpTable(['Location','Grants','Granted ₱'],kv(d.byLocation).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
      grp('Grants by funding source','',rpTable(['Funding source','Grants','Granted ₱'],kv(d.byFund).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
      grp('Reimbursements by funding source','Summaries of Expenses the Dean approved in this period.',rpTable(['Funding source','Count','Reimbursed ₱'],kv(d.reimbByFund).map(r=>[r[0],String(r[1]),r[2]]),null,'nocq'))+
    '</div>'+
@@ -263,23 +263,23 @@ R.reports=function(){
    grp('Overdue post-activity reports','Approved grants whose report is past due today ('+fmtD(C.manilaToday())+').',
      rpTable(['Reference','Student','Due','Days late'],d.overdue.map(o=>['<a href="#app-'+esc(o.id)+'" class="lnk mono">'+esc(o.ref)+'</a>',esc(o.student),esc(fmtD(o.due)),String(o.days)])))+
    grp('Applications in this report',d.list.length+' application'+(d.list.length===1?'':'s')+(isM?' with activity in this month.':'.'),
-     rpTable(['Reference','Student','Degree','Conference','Status','Projected ₱','Granted ₱','Reimbursed ₱','RFP No.'],d.list.map(x=>['<a href="#app-'+esc(x.id)+'" class="lnk mono">'+esc(x.ref)+'</a>',esc(x.student),esc(x.program),esc(x.conference),esc(x.status),x.projected,x.granted==null?'–':x.granted,x.reimbursed==null?'–':x.reimbursed,esc(x.rfp||'–')])));
+     rpTable(['Reference','Student','Degree','Activity','Status','Projected ₱','Granted ₱','Reimbursed ₱','RFP No.'],d.list.map(x=>['<a href="#app-'+esc(x.id)+'" class="lnk mono">'+esc(x.ref)+'</a>',esc(x.student),esc(x.program),esc(x.conference),esc(x.status),x.projected,x.granted==null?'–':x.granted,x.reimbursed==null?'–':x.reimbursed,esc(x.rfp||'–')])));
 };
 document.addEventListener('change',e=>{if(e.target.id==='rp_m'){RP.ym=e.target.value;R.reports()}if(e.target.id==='rp_ay'){RP.ay=e.target.value;R.reports()}});
 ACT.rpkind=t=>{RP.kind=t.dataset.k;R.reports()};
 const rpName=()=>'scgss-report-'+(RP.kind==='month'?RP.ym:'AY'+RP.ay);
 ACT.rpcsv=()=>{
-  const {d}=rpData(),c=d.counts,m=d.money,rows=[['CCS Student Conference Grant Support System'],['Report',RP.kind==='month'?monthName(RP.ym):d.label],['Basis',d.basis],['Generated',fmtT(Date.now())],[],
+  const {d}=rpData(),c=d.counts,m=d.money,rows=[['CCS Student Grant Support'],['Report',RP.kind==='month'?monthName(RP.ym):d.label],['Basis',d.basis],['Generated',fmtT(Date.now())],[],
     ['Figure','Count','Amount (PHP)'],['Applications received',c.received,m.projected],['Grants approved',c.granted,m.granted],['Reimbursed (Dean-approved summaries)',c.reimbursed,m.reimbursed],['Filed at the FAO',c.filed,''],['Endorsements',c.endorsed,''],['Returned to student',c.returned,''],['Rejected',c.rejected,''],['Post-activity reports submitted',c.posted,''],['Overdue post-activity reports (today)',c.overdue,''],['Average days: submission to grant',d.days.toGrant==null?'':d.days.toGrant,''],['Average days: grant to FAO filing',d.days.grantToFiled==null?'':d.days.grantToFiled,'']];
   const sec=(t,h,rs)=>{rows.push([],[t],h);rs.forEach(r=>rows.push(r))};
   if(d.byTerm)sec('By term',['Term','Applications','Grants','Granted (PHP)','Reimbursed (PHP)'],d.byTerm.map(r=>[r.key,r.n,r.granted,r.amt,r.reimbursed]));
   if(d.byMonth)sec('Month by month',['Month','Received','Grants','Granted (PHP)','Reimbursed (PHP)','Filed'],d.byMonth.map(r=>[r.key,r.received,r.granted,r.amt,r.reimbursed,r.filed]));
   sec('Grants by degree program',['Degree','Grants','Granted (PHP)'],d.byDegree.map(r=>[r.key,r.n,r.amt]));
-  sec('Grants by event location',['Location','Grants','Granted (PHP)'],d.byLocation.map(r=>[r.key,r.n,r.amt]));
+  sec('Grants by activity location',['Location','Grants','Granted (PHP)'],d.byLocation.map(r=>[r.key,r.n,r.amt]));
   sec('Grants by funding source',['Funding source','Grants','Granted (PHP)'],d.byFund.map(r=>[r.key,r.n,r.amt]));
   sec('Reimbursements by funding source',['Funding source','Count','Reimbursed (PHP)'],d.reimbByFund.map(r=>[r.key,r.n,r.amt]));
   sec('Overdue post-activity reports',['Reference','Student','Due','Days late'],d.overdue.map(o=>[o.ref,o.student,o.due,o.days]));
-  sec('Applications',['Reference','Student','Degree','Conference','Status','Projected (PHP)','Granted (PHP)','Reimbursed (PHP)','RFP No.'],d.list.map(x=>[x.ref,x.student,x.program,x.conference,x.status,x.projected,x.granted==null?'':x.granted,x.reimbursed==null?'':x.reimbursed,x.rfp]));
+  sec('Applications',['Reference','Student','Degree','Activity','Status','Projected (PHP)','Granted (PHP)','Reimbursed (PHP)','RFP No.'],d.list.map(x=>[x.ref,x.student,x.program,x.conference,x.status,x.projected,x.granted==null?'':x.granted,x.reimbursed==null?'':x.reimbursed,x.rfp]));
   download(rpName()+'.csv','﻿'+csv(rows));toast('Report downloaded as CSV.');
 };
 ACT.rppdf=async()=>{
@@ -287,7 +287,7 @@ ACT.rppdf=async()=>{
   const logo=await P.jpegOf('img/ccs-logo.png',48,48),tx=logo?P.M+logo.w+12:P.M,top=30;
   if(logo)doc.image(logo,P.M,top,logo.w,logo.h);
   doc.text('DE LA SALLE UNIVERSITY · COLLEGE OF COMPUTER STUDIES',tx,top+8,8,true,GREEN);
-  doc.text('Student Conference Grants Report',tx,top+24,15,true);
+  doc.text('Student Grant Support Report',tx,top+24,15,true);
   doc.text(RP.kind==='month'?'Monthly report · '+monthName(RP.ym):'Academic year report · '+d.label,tx,top+42,11,false);
   doc.y=Math.max(top+(logo?logo.h:0),top+52)+10;
   doc.block(d.basis+' Generated '+fmtT(Date.now())+'.',8,false,[0.4,0.4,0.4]);doc.gap(6);
@@ -298,7 +298,7 @@ ACT.rppdf=async()=>{
   if(d.byTerm)sec('By term',[CW-330,80,80,85,85],['Term','Applications','Grants','Granted','Reimbursed'],d.byTerm.map(r=>[r.key,N(r.n),N(r.granted),N(r.amt),N(r.reimbursed)]));
   if(d.byMonth)sec('Month by month',[CW-370,70,70,85,85,60],['Month','Received','Grants','Granted','Reimbursed','Filed'],d.byMonth.map(r=>[r.key,N(r.received),N(r.granted),N(r.amt),N(r.reimbursed),N(r.filed)]));
   sec('Grants by degree program',w3,['Degree','Grants','Granted (PHP)'],d.byDegree.map(r=>[r.key,N(r.n),N(r.amt)]));
-  sec('Grants by event location',w3,['Location','Grants','Granted (PHP)'],d.byLocation.map(r=>[r.key,N(r.n),N(r.amt)]));
+  sec('Grants by activity location',w3,['Location','Grants','Granted (PHP)'],d.byLocation.map(r=>[r.key,N(r.n),N(r.amt)]));
   sec('Grants by funding source',w3,['Funding source','Grants','Granted (PHP)'],d.byFund.map(r=>[r.key,N(r.n),N(r.amt)]));
   sec('Reimbursements by funding source',w3,['Funding source','Count','Reimbursed (PHP)'],d.reimbByFund.map(r=>[r.key,N(r.n),N(r.amt)]));
   sec('Overdue post-activity reports',[110,CW-290,100,80],['Reference','Student','Due','Days late'],d.overdue.map(o=>[o.ref,o.student,fmtD(o.due),N(o.days)]));
@@ -312,10 +312,10 @@ R.records=function(){
   const live=C.live(),apps=D().apps,files=Object.values(D().files).filter(f=>f.appId&&f.name);
   const folders={};files.forEach(f=>{(folders['CCS-SCGSS/'+f.folder]=folders['CCS-SCGSS/'+f.folder]||[]).push(f)});
   $('#recBody').innerHTML='<div class="callout '+(live?'ok':'info')+'">'+(live?'<b>Live.</b> Every save is also sent to your Google Apps Script web app, which writes the sheet row and the Drive files.':'<b>Google sync is off.</b> This view shows what the Google Sheet and Drive folder will hold. To turn it on, deploy <span class="mono">google/Code.gs</span> and set GAS_URL and GAS_TOKEN in the server settings on the VM.')+'</div>'+
-   '<h3 style="margin:16px 0 8px">Google Sheet · one row per application</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sec sm" data-act="sheetcsv">Download as CSV</button><span class="muted">'+apps.length+' rows · '+C.SHEET_COLS.length+' columns · rows update on every change</span></div>'+
+   '<h3 style="margin:16px 0 8px">Google Sheet · One Row per Application</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn sec sm" data-act="sheetcsv">Download as CSV</button><span class="muted">'+apps.length+' rows · '+C.SHEET_COLS.length+' columns · rows update on every change</span></div>'+
    '<div class="tbl sheet"><table><thead><tr>'+C.SHEET_COLS.map(c=>'<th>'+esc(c[0])+'</th>').join('')+'</tr></thead><tbody>'+apps.slice().sort((a,b)=>a.ref<b.ref?-1:1).map(a=>'<tr>'+C.SHEET_COLS.map(c=>'<td>'+esc(c[1](a))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
-   '<h3 style="margin:22px 0 8px">Google Drive · designated folder</h3><div class="grid g2" style="align-items:start"><div class="card">'+Object.keys(folders).sort().map(k=>'<h4 style="margin-top:8px">📁 '+esc(k)+'</h4><ul class="flist">'+folders[k].sort((x,y)=>x.at-y.at).map(f=>'<li><button class="lnk mono" data-act="preview" data-id="'+f.id+'">'+esc(f.name)+'</button> <span class="muted">'+fmtSize(f.size)+' · '+esc(f.by)+(f.superseded?' · replaced':'')+'</span></li>').join('')+'</ul>').join('')+'</div><div>'+C.viewerHTML()+'</div></div>'+
-   '<h3 style="margin:22px 0 8px">Sync log</h3><div class="log">'+(D().syncLog.slice(0,20).map(s=>'<div><span><b>'+esc(s.ref||'')+'</b> · '+esc(s.why)+'</span><span class="mono muted">'+fmtT(s.at)+' · '+s.mode+'</span></div>').join('')||'<div class="muted">No changes yet in this session.</div>')+'</div>';
+   '<h3 style="margin:22px 0 8px">Google Drive · Designated Folder</h3><div class="grid g2" style="align-items:start"><div class="card">'+Object.keys(folders).sort().map(k=>'<h4 style="margin-top:8px">📁 '+esc(k)+'</h4><ul class="flist">'+folders[k].sort((x,y)=>x.at-y.at).map(f=>'<li><button class="lnk mono" data-act="preview" data-id="'+f.id+'">'+esc(f.name)+'</button> <span class="muted">'+fmtSize(f.size)+' · '+esc(f.by)+(f.superseded?' · replaced':'')+'</span></li>').join('')+'</ul>').join('')+'</div><div>'+C.viewerHTML()+'</div></div>'+
+   '<h3 style="margin:22px 0 8px">Sync Log</h3><div class="log">'+(D().syncLog.slice(0,20).map(s=>'<div><span><b>'+esc(s.ref||'')+'</b> · '+esc(s.why)+'</span><span class="mono muted">'+fmtT(s.at)+' · '+s.mode+'</span></div>').join('')||'<div class="muted">No changes yet in this session.</div>')+'</div>';
 };
 ACT.sheetcsv=()=>download('ccs-scgss-sheet.csv',csv([C.SHEET_COLS.map(c=>c[0])].concat(D().apps.map(a=>C.SHEET_COLS.map(c=>c[1](a))))));
 
@@ -324,7 +324,7 @@ R.notif=function(){
   const mine=D().notifs.filter(n=>n.to===u().email),mail=D().outbox.filter(m=>u().role==='sysadmin'||m.to===u().email);
   $('#notifBody').innerHTML='<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center"><span class="muted">'+mine.filter(n=>!n.read).length+' unread of '+mine.length+'</span><button class="btn sec sm" data-act="readall">Mark all as read</button></div>'+
    '<div class="log" style="max-height:none;margin-top:10px">'+(mine.map(n=>'<div'+(n.read?'':' class="unread"')+'><b>'+esc(n.title)+'</b><span>'+esc(n.body)+'</span><span class="mono muted">'+fmtT(n.at)+' · <button class="lnk" data-act="nopen" data-id="'+n.id+'" data-app="'+n.appId+'">Open application</button></span></div>').join('')||'<div class="muted">No notifications yet.</div>')+'</div>'+
-   '<h3 style="margin:22px 0 8px">Email copies '+(u().role==='sysadmin'?'(all recipients)':'sent to you')+'</h3><p class="muted">Each event sends one email and one in-app notice. These are the emails the system would send'+(C.live()?' (also sent through Google).':' (not sent: Google sync is off).')+'</p>'+
+   '<h3 style="margin:22px 0 8px">Email Copies '+(u().role==='sysadmin'?'(all recipients)':'sent to you')+'</h3><p class="muted">Each event sends one email and one in-app notice. These are the emails the system would send'+(C.live()?' (also sent through Google).':' (not sent: Google sync is off).')+'</p>'+
    '<div style="display:grid;gap:8px;margin-top:8px">'+(mail.slice(0,25).map(m=>'<div class="mail"><div class="mail-h"><span><b>To:</b> '+esc(m.to)+' · '+fmtT(m.at)+'</span><span><b>Subject:</b> '+esc(m.subject)+'</span></div><div class="mail-b"><p>'+esc(m.body)+'</p></div></div>').join('')||'<div class="muted">No emails yet.</div>')+'</div>';
 };
 ACT.readall=async()=>{await E.markRead(u().email);C.refresh()};
@@ -344,7 +344,7 @@ function drawUsers(){
   $$('#u_bar button').forEach(b=>b.disabled=!n);
   const all=$('#u_all'),sel=list.filter(x=>x.email!==me);all.checked=sel.length>0&&sel.every(x=>PF.sel.has(x.email));all.disabled=!sel.length;
 }
-function modeNote(){const m=$('#u_mode');if(!m)return;$('#u_modenote').textContent={merge:'People already listed keep their name; their role and department are updated. Nobody is deleted.',sync:'Use this to replace the staff list with the file. Only staff roles (Thesis Adviser, Chair, Associate Dean, Dean, Administrative Assistant) not in the file are deleted. Students and System Administrators are never deleted this way.',remove:'The file can be any list with one email per line (or the same Role,email file). Those people are deleted. Emails that are not on the list are ignored.'}[m.value]}
+function modeNote(){const m=$('#u_mode');if(!m)return;$('#u_modenote').textContent={merge:'People already listed keep their name; their role and department are updated. Nobody is deleted.',sync:'Use this to replace the staff list with the file. Only staff roles (Adviser, Chair, Associate Dean, Dean, Administrative Assistant) not in the file are deleted. Students and System Administrators are never deleted this way.',remove:'The file can be any list with one email per line (or the same Role,email file). Those people are deleted. Emails that are not on the list are ignored.'}[m.value]}
 document.addEventListener('input',e=>{if(e.target.id==='u_q'){PF.q=e.target.value;drawUsers()}});
 document.addEventListener('change',e=>{
   const t=e.target;
@@ -402,7 +402,7 @@ R.settings=async function(){
   const {users,roles,programs,departments,audit}=r.body,s=D().settings,nm=e=>{const x=users.find(y=>y.email===e);return x?x.name||x.email:''};
   const need=[['Associate Dean',s.assoc],['Dean',s.dean]].concat(C.DEPARTMENTS.map(d=>['Chair, '+d[0],(s.deptChairs||{})[d[0]]]));
   box.innerHTML='<div class="callout '+(need.every(n=>n[1])?'ok':'bad')+'"><b>Who signs now.</b> '+need.map(n=>esc(n[0])+': '+(n[1]?esc(nm(n[1])||n[1]):'<b>not set</b>')).join(' · ')+'. Applications cannot be submitted while a signer is missing. Each application keeps its own copy of the signers, so changes apply to new applications only.</div>'+
-   '<div class="grid g2" style="align-items:start;margin-top:12px"><div class="card"><h3>Add or change a person</h3>'+
+   '<div class="grid g2" style="align-items:start;margin-top:12px"><div class="card"><h3>Add or Change a Person</h3>'+
    '<div class="field"><label for="u_email">DLSU email</label><input id="u_email" autocomplete="off" placeholder="maria.delacruz@dlsu.edu.ph"></div>'+
    '<div class="field" style="margin-top:8px"><label for="u_name">Name</label><input id="u_name" autocomplete="off"></div>'+
    '<div class="row" style="margin-top:8px"><div class="field"><label for="u_role">Role</label><select id="u_role">'+roles.map(x=>opt(x,C.ROLE_NAME[x])).join('')+'</select></div>'+
@@ -410,14 +410,14 @@ R.settings=async function(){
    '<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="u_active" checked> Active</label>'+
    '<p class="muted" style="margin-top:6px">Only one Dean, one Associate Dean and one Department Chair per department (DCT, DST, DIT) can be active. Switch the old holder off first.</p>'+
    '<div class="msg" id="u_msg" role="alert" style="color:var(--bad);font-size:12px;margin-top:6px"></div><button class="btn" style="margin-top:8px" data-act="userset">Save</button></div>'+
-   '<div class="card"><h3>Recent changes</h3><div class="log" style="max-height:260px">'+(audit.map(a=>'<div><span><b>'+esc(a.event)+'</b> · '+esc(a.email||'')+' '+esc(a.detail)+'</span><span class="mono muted">'+esc(a.ts.slice(0,16).replace("T"," "))+'</span></div>').join('')||'<div class="muted">Nothing yet.</div>')+'</div></div></div>'+
-   '<div class="card" style="margin-top:12px"><h3>Import or remove with a CSV file</h3>'+
-   '<p class="muted">One line per person: <span class="mono">Role,email</span>, and for a Department Chair <span class="mono">Role,email,department</span> (DCT, DST or DIT). Roles: Dean, Associate Dean, Department Chair, Administrative Assistant, Thesis Adviser, System Administrator. Nothing changes until you have seen the preview and pressed Apply.</p>'+
+   '<div class="card"><h3>Recent Changes</h3><div class="log" style="max-height:260px">'+(audit.map(a=>'<div><span><b>'+esc(a.event)+'</b> · '+esc(a.email||'')+' '+esc(a.detail)+'</span><span class="mono muted">'+esc(a.ts.slice(0,16).replace("T"," "))+'</span></div>').join('')||'<div class="muted">Nothing yet.</div>')+'</div></div></div>'+
+   '<div class="card" style="margin-top:12px"><h3>Import or Remove with a CSV File</h3>'+
+   '<p class="muted">One line per person: <span class="mono">Role,email</span>, and for a Department Chair <span class="mono">Role,email,department</span> (DCT, DST or DIT). Roles: Dean, Associate Dean, Department Chair, Administrative Assistant, Adviser, System Administrator. Nothing changes until you have seen the preview and pressed Apply.</p>'+
    '<div class="row" style="margin-top:8px"><div class="field"><label for="u_file">CSV file</label><input type="file" id="u_file" accept=".csv,.txt,text/csv,text/plain"></div>'+
    '<div class="field"><label for="u_mode">What should it do?</label><select id="u_mode"><option value="merge">Add new people and update roles</option><option value="sync">Same, and delete staff who are not in the file</option><option value="remove">Delete everyone whose email is in the file</option></select></div></div>'+
    '<p class="muted" id="u_modenote" style="margin-top:6px"></p>'+
    '<button class="btn" style="margin-top:8px" data-act="uimpprev">Preview</button><div id="u_prev" style="margin-top:10px"></div></div>'+
-   '<h3 style="margin:18px 0 8px">People with a role (<span id="u_count">'+users.length+'</span>)</h3>'+
+   '<h3 style="margin:18px 0 8px">People with a Role (<span id="u_count">'+users.length+'</span>)</h3>'+
    '<div class="row" style="align-items:flex-end;gap:8px;margin-bottom:8px"><div class="field" style="flex:2"><label for="u_q">Search</label><input id="u_q" autocomplete="off" placeholder="Name or email"></div>'+
    '<div class="field"><label for="u_f">Show</label><select id="u_f"><option value="">Everyone</option>'+roles.map(x=>opt(x,C.ROLE_NAME[x])).join('')+'<option value="_off">Switched off</option></select></div></div>'+
    '<div id="u_bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px"><span class="muted" id="u_sel">None selected</span>'+

@@ -5,7 +5,7 @@ const { parseAccessCsv } = require('./access-csv');
 const R = require('../shared/rules');
 const DEPARTMENTS = R.DEPARTMENTS.map((d) => d[0]);
 const STAFF = ['adviser', 'chair', 'assoc', 'dean', 'admin'];   /* "replace the list" only ever removes these roles */
-const ROLE_NAME = { student: 'Student', adviser: 'Thesis Adviser', chair: 'Department Chair', assoc: 'Associate Dean', dean: 'Dean', admin: 'Administrative Assistant', sysadmin: 'System Administrator' };
+const ROLE_NAME = { student: 'Student', adviser: 'Adviser', chair: 'Department Chair', assoc: 'Associate Dean', dean: 'Dean', admin: 'Administrative Assistant', sysadmin: 'System Administrator' };
 
 /** Is the resulting list allowed? Same rules as the single-person form: one Dean, one Associate Dean, one chair per department, at least one System Administrator. */
 function checkFinal(list) {

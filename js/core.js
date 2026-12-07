@@ -81,7 +81,8 @@ const E=C.E={
   complete:(actor,a,o)=>C.api.act('complete',a.id,o),
   remind:(actor,a)=>C.api.act('remind',a.id),
   markRead:(email,id)=>C.api.act('markRead','',id||null),
-  markViewed:(actor,a,fileId)=>C.api.act('markViewed',a.id,fileId)
+  markViewed:(actor,a,fileId)=>C.api.act('markViewed',a.id,fileId),
+  seenMessages:a=>C.api.act('seenMessages',a.id)
 };
 
 /* ---------- files ---------- */
