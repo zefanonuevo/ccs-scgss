@@ -1,7 +1,9 @@
 # SCGSS session handoff
 
-**Updated:** 4 Dec 2026 · **Branch:** `rc8` (PR #3, not merged) on top of `main` at `3476b7b` · **Version:** 1.0.0-rc.8 in PR; rc.7 deployed
-**Repo:** https://github.com/zefanonuevo/ccs-scgss · **Live:** https://ccs.dlsu.edu.ph/scgss/
+**Updated:** 7 Dec 2026 · **Branch:** `rc9` (PR #5, not merged) on top of `main` at `113aa86` (rc.8, deployed 4 Dec) · **Version:** 1.0.0-rc.9 in PR
+**Repo:** https://github.com/zefanonuevo/ccs-scgss · **Live:** https://ccs.dlsu.edu.ph/scgss/ → moving to https://ccs.dlsu.edu.ph/student-grants/ with rc.9
+
+**rc.9 (7 Dec, College feedback):** renamed **CCS Student Grant Support**; site at `/student-grants/` (Apache redirects `/scgss/`); activity wording; Conference → Publication Details, other types skip to expenses; requirements by type; title-case headings; messages seen without reply (`E.seenMessages`, notice `kind:'msg'`, comment `seen[]`); SOE titled Student Grant Support Summary of Expenses. Deploy steps: `docs/DEPLOY.md` "Moving the site to /student-grants/" (also rename six Sheet headers, CCS Commons tile, Code.gs). PR #4 is folded into PR #5. Privacy notice wording ("conference and research paper details") left for the DPO. UAT: area N1–N10 (78 cases).
 
 Read this first. Section 5 lists what already failed and why: do not repeat those approaches.
 
